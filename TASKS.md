@@ -8,6 +8,9 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## Scheduled
 
+- [4] Keep leaked click offsets stable across recording runs, including after Erase;
+  research Android audio timing accuracy.
+
 - [3] Correct negative timestamp alignment on the Zenfone 8 and preserve the
   auto-calibration estimate across Erase and restart.
 
@@ -39,8 +42,6 @@ Rules for TASKS.md usage are at the bottom of the file.
 - [*] Navigating the recording by dragging doesn't work. The timeline only moves a few
   pixels no matter how much I drag.
 - [*] App must work in horizontal orientation, too.
-- [4] Keep leaked click offsets stable across recording runs, including after Erase;
-  research Android audio timing accuracy.
 
 - [*] There is no accuracy color coding for peaks in the waveform.
 
