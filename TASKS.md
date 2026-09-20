@@ -8,6 +8,9 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## Scheduled
 
+- [3] Correct negative timestamp alignment on the Zenfone 8 and preserve the
+  auto-calibration estimate across Erase and restart.
+
 - [2] Put click and clap measurement controls on the main screen, with quarter-note
   defaults and tempo in quarter notes per minute.
 
@@ -31,8 +34,6 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 - [*] Stretch the allowed range of the BPM tempo indicator to 1–300 BPM.
 
-- [3] Correct negative timestamp alignment on the Zenfone 8 and preserve the
-  auto-calibration estimate across Erase and restart.
 - [*] Make the APK available for download from the repository.
 - [*] Always compile both a debug version and an optimized release version.
 - [*] Navigating the recording by dragging doesn't work. The timeline only moves a few
