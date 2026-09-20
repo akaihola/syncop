@@ -26,8 +26,6 @@ Rules for TASKS.md usage are at the bottom of the file.
 - [*] Dragging the BPM tempo indicator doesn't work correctly. The BPM value jumps
   randomly by small amounts when dragging.
 
-- [2] Put click and clap measurement controls on the main screen, with quarter-note
-  defaults and tempo in quarter notes per minute.
 
 - [*] The colored accuracy dots wobble up and down when scrolling.
 
