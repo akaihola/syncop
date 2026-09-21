@@ -99,7 +99,7 @@ route-specific calibration database is outside this change.
 
 The six-run physical test in `docs/device-testing.md` is still required before
 claiming the device accuracy target. Historical Zenfone measurements do not
-validate this build. Keep issue [4] In Progress for review and device validation.
+validate this build. At the review step, issue [4] remained In Progress.
 
 ## AI review, 2026-09-21
 
@@ -117,3 +117,11 @@ exactly once. Removing only the [4] bullet leaves text identical to main, includ
 text, and line wrapping. The review run of `connectedDebugAndroidTest` again
 failed with `DeviceException: No connected devices!`. Physical timing accuracy
 is still unverified.
+
+## Merge, 2026-09-21
+
+The reviewed implementation was merged into main. Issue [4] moved to Completed
+under the repository merge rules. This status records implementation completion;
+it does not confirm physical timing accuracy. The Android lifecycle test and
+the six-run phone check remain blocked by the lack of a connected Android target.
+No APK was installed on a device or published as a signed release.

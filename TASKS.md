@@ -13,10 +13,10 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## In Progress
 
+## Completed
+
 - [4] Keep leaked click offsets stable across recording runs, including after Erase;
   research Android audio timing accuracy.
-
-## Completed
 
 - [2] Put click and clap measurement controls on the main screen, with quarter-note
   defaults and tempo in quarter notes per minute.
