@@ -2,18 +2,18 @@ package fi.kaihola.syncop.ui
 
 import android.app.Application
 import android.content.ContextWrapper
+import android.content.pm.ActivityInfo
+import androidx.activity.ComponentActivity
 import android.content.res.Configuration
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.Column
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.ViewModelStore
 import androidx.test.platform.app.InstrumentationRegistry
 import fi.kaihola.syncop.SessionStore
@@ -28,7 +28,7 @@ import org.junit.Rule
 import org.junit.Test
 
 class SyncopAppTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
     private lateinit var directory: File
     private lateinit var app: Application
     private val models = ViewModelStore()
@@ -48,7 +48,7 @@ class SyncopAppTest {
     }
 
     @After fun cleanUp() {
-        compose.runOnIdle { models.clear() }
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { models.clear() }
         directory.deleteRecursively()
         app.deleteSharedPreferences("${directory.name}-syncop")
     }
@@ -58,20 +58,16 @@ class SyncopAppTest {
     }
 
     private fun screen(vm: SyncopViewModel, landscape: Boolean = false) {
-        compose.setContent {
-            val configuration = Configuration(LocalConfiguration.current).apply {
-                orientation = if (landscape) Configuration.ORIENTATION_LANDSCAPE
-                    else Configuration.ORIENTATION_PORTRAIT
-            }
-            CompositionLocalProvider(LocalConfiguration provides configuration) {
-                SyncopTheme {
-                    Box(Modifier.requiredSize(
-                        if (landscape) 640.dp else 360.dp,
-                        if (landscape) 360.dp else 640.dp,
-                    )) { SyncopApp(vm, {}, {}) }
-                }
-            }
+        val orientation = if (landscape) Configuration.ORIENTATION_LANDSCAPE
+            else Configuration.ORIENTATION_PORTRAIT
+        compose.activityRule.scenario.onActivity {
+            it.requestedOrientation = if (landscape) ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         }
+        compose.waitUntil(10_000) {
+            compose.activity.resources.configuration.orientation == orientation
+        }
+        compose.setContent { SyncopTheme { SyncopApp(vm, {}, {}) } }
     }
 
     private fun checkText(label: String) {
@@ -146,9 +142,32 @@ class SyncopAppTest {
         checkText("Clicks: 1/4")
         checkText("Measure claps: 1/4")
         checkTempo(120)
+        compose.onNodeWithContentDescription("Faster").assertIsDisplayed().performClick()
+        checkTempo(121)
+        compose.onNodeWithContentDescription("Slower").assertIsDisplayed().performClick()
+        checkTempo(120)
         compose.onNodeWithText("Measure claps: 1/4").performClick()
         compose.onNodeWithText("1/32").performClick()
         compose.onNodeWithText("Measure claps: 1/32").assertIsDisplayed()
+    }
+
+    @Test fun compactTempoKeepsBothButtonsVisible() {
+        val tempo = mutableIntStateOf(120)
+        compose.setContent {
+            SyncopTheme {
+                TempoControl(tempo.intValue, { tempo.intValue = it }, Modifier.width(248.dp))
+            }
+        }
+        for (label in listOf("Slower", "Faster")) {
+            compose.onNodeWithContentDescription(label).assertIsDisplayed()
+                .assertWidthIsAtLeast(48.dp)
+        }
+        checkTempo(120)
+        compose.onNodeWithContentDescription("Faster").performClick()
+        checkTempo(121)
+        compose.runOnIdle { tempo.intValue = 300 }
+        checkText("300")
+        compose.onNodeWithContentDescription("Faster").assertIsNotEnabled()
     }
 
     @Test fun disabledControlsDoNotOpenMenus() {
