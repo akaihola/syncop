@@ -46,7 +46,7 @@ class SyncopViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var hasPermission by mutableStateOf(false)
 
-    private val totalLatencyFrames: Long
+    internal val totalLatencyFrames: Long
         get() = (((autoLatencyMs ?: 0f) + manualLatencyMs) * SAMPLE_RATE / 1000).toLong().coerceAtLeast(0)
 
     private val recorder: RecordEngine = RecordEngine(
@@ -54,13 +54,9 @@ class SyncopViewModel(app: Application) : AndroidViewModel(app) {
         tempoBpm = { tempo },
         clickDensity = { clickDensity },
         latencyFrames = { totalLatencyFrames },
-        manualLatencyFrames = { manualLatencyMs.toLong() * SAMPLE_RATE / 1000 },
         onClick = { f -> synchronized(session) { session.addClick(f) }; bump() },
         onOnset = { f -> synchronized(session) { session.addOnset(f, measurementGrid, clickDensity) }; bump() },
-        onBleed = {
-            autoLatencyMs = recorderCalibration()
-            autoLatencyMs?.let { prefs.edit().putFloat(AUTO_LATENCY_KEY, it).apply() }
-        },
+        onBleed = { updateCalibration(recorderCalibration()) },
         onProgress = { f -> playhead = f; bump() },
     )
     private val player: PlaybackEngine = PlaybackEngine(
@@ -71,6 +67,12 @@ class SyncopViewModel(app: Application) : AndroidViewModel(app) {
     )
 
     private fun recorderCalibration(): Float? = recorder.calibrationMs
+
+    internal fun updateCalibration(estimateMs: Float?) {
+        if (estimateMs == null) return
+        autoLatencyMs = estimateMs
+        prefs.edit().putFloat(AUTO_LATENCY_KEY, estimateMs).apply()
+    }
 
     init {
         store.load(session)?.let { (t, l, d, g) ->

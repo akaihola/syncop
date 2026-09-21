@@ -44,4 +44,21 @@ class OnsetDetectorTest {
         OnsetDetector().feed(s, s.size) { found.add(it) }
         assertEquals(0, found.size)
     }
+    @Test
+    fun resumeUsesSessionFramesForOnsetsAndMasks() {
+        val detector = OnsetDetector()
+        val start = 10L * SAMPLE_RATE
+        detector.reset(start)
+        detector.maskUntil(start + SAMPLE_RATE * 3 / 4)
+        val samples = signalWithHits(listOf(500, 1000))
+        val found = mutableListOf<Long>()
+        detector.feed(samples, samples.size) { found.add(it) }
+        assertEquals(1, found.size)
+        assertTrue(abs(found.single() - start - SAMPLE_RATE) <= SAMPLE_RATE / 100)
+        detector.reset()
+        found.clear()
+        detector.feed(samples, samples.size) { found.add(it) }
+        assertEquals(2, found.size)
+        assertTrue(found.first() < SAMPLE_RATE)
+    }
 }
