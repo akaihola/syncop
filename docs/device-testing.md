@@ -107,3 +107,29 @@ Zenfone 8 facts from the 2026-09-08 investigation:
   are not evidence. The raw recording settled the question in minutes.
 - Check the build log for `BUILD FAILED` before installing. A failed build
   leaves the old APK in place and `adb install` reports success.
+
+## Repeat-run check for issue 4
+
+Use a disposable test installation. Do not uninstall a user's release build or
+erase personal recordings for this check. Keep route, volume, phone position,
+and room conditions fixed. Use quarter-note clicks at 120 BPM and manual offset
+zero. First record enough clicks to obtain a calibration estimate.
+
+1. Record and stop at least six times. Include quick restarts and pauses longer
+   than three seconds, so the output can enter standby.
+2. Test both append and Erase between runs. Include short runs with one or two
+   detected clicks, then make another full run. The estimate must not disappear.
+3. Restart the app, record again, and compare the raw PCM offsets with the
+   saved click positions. Confirm that Erase did not restore old session data.
+4. Use `tools/bleed_offsets.py` at this click spacing. Record the median offset
+   and within-run spread separately for each run. On the documented Zenfone
+   setup, target near zero and at most 0.5 ms between run medians after calibration.
+   This target is not an Android timing guarantee.
+5. Repeat with a small manual offset. A positive 10 ms offset should move the
+   bleed to about -10 ms without changing the auto estimate by 10 ms per run.
+
+The script uses a broad search window. At dense click settings it can select a
+neighboring click, so its output is not proof of correct lag assignment there.
+Use the synthetic window tests for that case. Record any changed route or audio
+processing along with the result. An emulator can run lifecycle tests but cannot
+verify speaker-to-microphone timing on a phone.
