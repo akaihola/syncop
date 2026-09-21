@@ -19,9 +19,10 @@ internal class RecordingCalibration {
     }
 
     fun addClick(frame: Long, previous: Long?, next: Long) {
-        // Closely spaced clicks cannot identify an absolute lag in this window.
-        if (next - frame < window.size ||
-            (previous != null && frame - previous < window.size)) return
+        // Include the full burst so a previous click's tail cannot enter the window.
+        val separation = window.size + ClickSynth.template.size
+        if (next - frame < separation ||
+            (previous != null && frame - previous < separation)) return
         synchronized(pending) { pending.addLast(frame) }
     }
 

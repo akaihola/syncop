@@ -70,4 +70,23 @@ class CalibrationTest {
         val skip = alignmentSkipFrames(outNanos = 30_000_000, outFrame = 480, inNanos = 30_000_000, inFrame = 0)
         assertEquals(-480L, skip)
     }
+
+    @Test
+    fun truncatedBleedAtWindowEndDoesNotUpdateEstimate() {
+        val cal = Calibration()
+        val window = windowWithBleed(cal, 249 * SAMPLE_RATE / 1000)
+        repeat(3) { assertNull(cal.analyse(window)) }
+        assertNull(cal.estimateMs)
+    }
+
+    @Test
+    fun completeBleedNearWindowEndStillCalibrates() {
+        val cal = Calibration()
+        val lagFrames = 245 * SAMPLE_RATE / 1000
+        repeat(3) {
+            val lag = cal.analyse(windowWithBleed(cal, lagFrames))
+            assertEquals(lagFrames.toDouble(), lag!!.toDouble(), 10.0)
+        }
+        assertEquals(245f, cal.estimateMs!!, 0.5f)
+    }
 }

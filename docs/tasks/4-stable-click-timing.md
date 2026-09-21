@@ -69,9 +69,12 @@ record with the saved correction but do not replace the device residual estimate
 with a value that also contains an unknown startup offset.
 
 Calibration requires a complete window starting exactly 20 ms before its click.
-Discard late windows. Require at least 270 ms between that click and both
-neighbors, so the search cannot select a neighboring burst within its supported
-lag range. At denser settings, keep the last valid estimate. Calibrate at the
+Discard late windows. Require at least 274 ms between that click and both
+neighbors. This includes the 270 ms search window and the 4 ms burst. Within
+that lag range, a previous burst cannot extend into the next window. Reject
+peaks at the right edge of the search window because a truncated burst can
+report a false early lag. At denser settings, keep the last valid estimate.
+Calibrate at the
 default quarter-note setting and 120 BPM first. A wider ambiguity solver or
 route-specific calibration database is outside this change.
 
@@ -97,3 +100,20 @@ route-specific calibration database is outside this change.
 The six-run physical test in `docs/device-testing.md` is still required before
 claiming the device accuracy target. Historical Zenfone measurements do not
 validate this build. Keep issue [4] In Progress for review and device validation.
+
+## AI review, 2026-09-21
+
+Review found two calibration boundary faults. At 222 BPM, the tail of a
+previous late click could enter the next search window. A click at 249 ms
+could also be cut off and reported at 246 ms. Both regression tests failed
+before repair. The spacing guard now includes the full 4 ms burst, and the
+calibration rejects peaks at the right edge of the window. A separate test
+confirms that a complete click at 245 ms still calibrates.
+
+All 46 JVM tests pass after repair. The full check command above also passed,
+including lint, both application builds, and instrumentation compilation.
+The tracker review counted all 15 issue bullets and confirmed that each occurs
+exactly once. Removing only the [4] bullet leaves text identical to main, including every other issue's heading,
+text, and line wrapping. The review run of `connectedDebugAndroidTest` again
+failed with `DeviceException: No connected devices!`. Physical timing accuracy
+is still unverified.

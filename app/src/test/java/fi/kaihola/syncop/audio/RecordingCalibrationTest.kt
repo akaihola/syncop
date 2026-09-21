@@ -108,4 +108,13 @@ class RecordingCalibrationTest {
         assertEquals(24_000.0, next.first().toDouble(), 10.0)
         assertEquals(30f, calibration.estimateMs!!, 0.25f)
     }
+
+    @Test fun previousClickTailCannotBecomeANegativeLag() {
+        val calibration = RecordingCalibration()
+        calibration.reset(0)
+        // At 222 BPM, a late previous burst extends into the next window.
+        val spacing = fi.kaihola.syncop.model.ClickDensity.QUARTER.framesAt(222).toInt()
+        assertTrue(runClicks(calibration, spacing = spacing, lag = 249 * 48).isEmpty())
+        assertNull(calibration.estimateMs)
+    }
 }

@@ -125,7 +125,7 @@ Subtracting it overflows and no attack ever fires. It starts at `-1L shl 40`.
 After each click, `RecordEngine` collects input from 20 ms before the click
 frame to 250 ms after it and gives it to `Calibration.analyse` through
 `RecordingCalibration`. Late or incomplete windows are discarded. A click must
-be at least 270 ms from both neighbors to avoid ambiguous lag measurements.
+be at least 274 ms from both neighbors to avoid ambiguous lag measurements.
 Dense click settings keep the previous estimate. Use 120 BPM and quarter-note
 clicks for calibration. Runs without valid startup timestamps also keep the
 previous estimate, because their lag includes an unknown startup offset.
