@@ -3,7 +3,6 @@ package fi.kaihola.syncop.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,14 +19,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -37,7 +34,6 @@ import fi.kaihola.syncop.SyncopViewModel
 import fi.kaihola.syncop.ui.theme.Fog
 import fi.kaihola.syncop.ui.theme.Paper
 import androidx.compose.foundation.Canvas
-import kotlin.math.roundToInt
 
 /**
  * Always-visible tempo control: a big number flanked by − / + buttons, sitting on a ruler
@@ -47,7 +43,6 @@ import kotlin.math.roundToInt
 fun TempoControl(tempo: Int, onTempo: (Int) -> Unit, modifier: Modifier = Modifier) {
     val density = LocalDensity.current
     val pxPerBpm = with(density) { 6.dp.toPx() }
-    val accumulator = remember { floatArrayOf(0f) }
     val currentTempo = rememberUpdatedState(tempo)
     val currentOnTempo = rememberUpdatedState(onTempo)
 
@@ -56,23 +51,11 @@ fun TempoControl(tempo: Int, onTempo: (Int) -> Unit, modifier: Modifier = Modifi
             .clip(RoundedCornerShape(20.dp))
             .background(MaterialTheme.colorScheme.surface)
             .pointerInput(pxPerBpm) {
-                var dragTempo = currentTempo.value
+                var drag = TempoDrag(currentTempo.value, pxPerBpm)
                 detectHorizontalDragGestures(
-                    onDragStart = {
-                        accumulator[0] = 0f
-                        dragTempo = currentTempo.value
-                    },
+                    onDragStart = { drag = TempoDrag(currentTempo.value, pxPerBpm) },
                 ) { _, dragAmount ->
-                    accumulator[0] += dragAmount
-                    val steps = (accumulator[0] / pxPerBpm).toInt()
-                    if (steps != 0) {
-                        accumulator[0] -= steps * pxPerBpm
-                        dragTempo = (dragTempo + steps).coerceIn(
-                            SyncopViewModel.MIN_TEMPO,
-                            SyncopViewModel.MAX_TEMPO,
-                        )
-                        currentOnTempo.value(dragTempo)
-                    }
+                    drag.move(dragAmount)?.let { currentOnTempo.value(it) }
                 }
             }
             .padding(vertical = 12.dp),
@@ -114,7 +97,7 @@ private fun TempoRuler(tempo: Int, modifier: Modifier, pxPerBpm: Float) {
         for (d in -visible..visible) {
             val bpm = tempo + d
             if (bpm < SyncopViewModel.MIN_TEMPO || bpm > SyncopViewModel.MAX_TEMPO) continue
-            val x = centre - d * pxPerBpm
+            val x = centre + tempoTickOffset(bpm, tempo, pxPerBpm)
             val major = bpm % 10 == 0
             val h = if (major) size.height else size.height * 0.45f
             val fade = 1f - (kotlin.math.abs(x - centre) / centre).coerceIn(0f, 1f)
@@ -128,3 +111,20 @@ private fun TempoRuler(tempo: Int, modifier: Modifier, pxPerBpm: Float) {
         drawLine(Paper, Offset(centre, 0f), Offset(centre, size.height), strokeWidth = 3f)
     }
 }
+
+internal class TempoDrag(private var tempo: Int, private val pxPerBpm: Float) {
+    private var remainder = 0f
+
+    fun move(pixels: Float): Int? {
+        remainder += pixels
+        val steps = (remainder / pxPerBpm).toInt()
+        if (steps == 0) return null
+        remainder -= steps * pxPerBpm
+        tempo = (tempo + steps).coerceIn(SyncopViewModel.MIN_TEMPO, SyncopViewModel.MAX_TEMPO)
+        return tempo
+    }
+}
+
+// A fixed tick moves right when a right drag increases the tempo.
+internal fun tempoTickOffset(bpm: Int, tempo: Int, pxPerBpm: Float): Float =
+    (tempo - bpm) * pxPerBpm
