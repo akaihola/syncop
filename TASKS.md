@@ -19,9 +19,9 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## In Progress
 
-- [1] Make the tempo dial move in the same direction as the drag.
-
 ## Completed
+
+- [1] Make the tempo dial move in the same direction as the drag.
 
 - [*] Let the user select the grid to measure recorded claps against between 1/1, 1/2,
   1/4, 1/8, 1/16, and 1/32. In other words, claps will be judged against the nearest
