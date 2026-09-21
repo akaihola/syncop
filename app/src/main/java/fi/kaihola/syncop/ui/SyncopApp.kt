@@ -116,7 +116,7 @@ fun SyncopApp(vm: SyncopViewModel, onRequestPermission: () -> Unit, onExport: ()
 }
 
 @Composable
-private fun ClickDensityControl(density: ClickDensity, enabled: Boolean, onDensity: (ClickDensity) -> Unit) {
+internal fun ClickDensityControl(density: ClickDensity, enabled: Boolean, onDensity: (ClickDensity) -> Unit) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     Box {
         TextButton(onClick = { expanded = true }, enabled = enabled) {
@@ -221,7 +221,7 @@ private fun SettingsDialog(vm: SyncopViewModel, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun GridControl(grid: MeasurementGrid, enabled: Boolean, onGrid: (MeasurementGrid) -> Unit) {
+internal fun GridControl(grid: MeasurementGrid, enabled: Boolean, onGrid: (MeasurementGrid) -> Unit) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     Box {
         TextButton(onClick = { expanded = true }, enabled = enabled) { Text("Measure claps: ${grid.label}") }
