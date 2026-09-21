@@ -67,8 +67,7 @@ class Session {
     }
 
     fun deviationMs(frame: Long, grid: MeasurementGrid, clickDensity: ClickDensity): Float? {
-        if (grid == MeasurementGrid.WHOLE) return deviationMs(frame)
-        if (clicks.isEmpty()) return null
+        if (grid == MeasurementGrid.WHOLE || clicks.size < 2) return deviationMs(frame)
         var index = clicks.binarySearch(frame)
         if (index < 0) index = (-index - 1).coerceIn(0, clicks.lastIndex)
         val anchor = clicks[index]

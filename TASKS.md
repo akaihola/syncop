@@ -14,10 +14,10 @@ Rules for TASKS.md usage are at the bottom of the file.
 - [3] Correct negative timestamp alignment on the Zenfone 8 and preserve the
   auto-calibration estimate across Erase and restart.
 
+## In Progress
+
 - [2] Put click and clap measurement controls on the main screen, with quarter-note
   defaults and tempo in quarter notes per minute.
-
-## In Progress
 
 ## Completed
 

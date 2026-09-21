@@ -67,12 +67,10 @@ fun TempoControl(tempo: Int, onTempo: (Int) -> Unit, modifier: Modifier = Modifi
             verticalAlignment = Alignment.CenterVertically,
         ) {
             RoundButton(Icons.Filled.Remove, "Slower", enabled = tempo > SyncopViewModel.MIN_TEMPO) { onTempo(tempo - 1) }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("$tempo", fontSize = 64.sp, fontWeight = FontWeight.Light, color = Paper, lineHeight = 64.sp)
-                Text("BPM, quarter notes/min", fontSize = 13.sp, color = Fog, letterSpacing = 1.sp)
-            }
+            Text("$tempo", fontSize = 64.sp, fontWeight = FontWeight.Light, color = Paper, lineHeight = 64.sp)
             RoundButton(Icons.Filled.Add, "Faster", enabled = tempo < SyncopViewModel.MAX_TEMPO) { onTempo(tempo + 1) }
         }
+        Text("BPM, quarter notes/min", fontSize = 13.sp, color = Fog, letterSpacing = 1.sp)
         TempoRuler(tempo, Modifier.fillMaxWidth().height(28.dp).padding(top = 8.dp), pxPerBpm)
     }
 }

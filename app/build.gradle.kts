@@ -16,6 +16,7 @@ android {
         targetSdk = 35
         versionCode = 5
         versionName = "0.3.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     // Release signing is optional. Set SYNCOP_KEYSTORE_PATH and the related
@@ -60,4 +61,8 @@ dependencies {
     implementation(libs.compose.material.icons)
     implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.junit)
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.runner)
+    debugImplementation(libs.compose.ui.test.manifest)
 }

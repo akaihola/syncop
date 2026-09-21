@@ -15,6 +15,32 @@ class SessionTest {
     }
 
     @Test
+    fun quarterDefaultsHandleEmptyAndSingleClickSessions() {
+        val s = Session()
+        s.addOnset(0)
+        assertNull(s.onsets.single().deviationMs)
+        s.clear()
+        s.addClick(24_000)
+        s.addOnset(24_480)
+        assertEquals(10f, s.onsets.single().deviationMs!!, 0.01f)
+        for (grid in MeasurementGrid.entries) {
+            s.updateOnsetDeviations(grid, ClickDensity.QUARTER)
+            assertEquals(10f, s.onsets.single().deviationMs!!, 0.01f)
+        }
+    }
+
+    @Test
+    fun gridChangesUpdateQuarterNoteMeasurements() {
+        val s = Session()
+        s.addClick(24_000)
+        s.addClick(48_000)
+        s.addOnset(36_000)
+        assertEquals(250f, kotlin.math.abs(s.onsets.single().deviationMs!!), 0.01f)
+        s.updateOnsetDeviations(MeasurementGrid.EIGHTH, ClickDensity.QUARTER)
+        assertEquals(0f, s.onsets.single().deviationMs!!, 0.01f)
+    }
+
+    @Test
     fun colourRunsGreenToRed() {
         assertEquals(0xFF24F224.toInt() and 0xFF00FF00.toInt(), deviationColor(0f) and 0xFF00FF00.toInt())
         val red = deviationColor(50f)
