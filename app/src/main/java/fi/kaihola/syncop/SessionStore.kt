@@ -23,17 +23,34 @@ private data class Meta(
 )
 
 /** Saves and restores the session in the app's private storage and exports it as WAV. */
-class SessionStore(private val context: Context) {
-    private val pcmFile get() = File(context.filesDir, "session.pcm")
-    private val metaFile get() = File(context.filesDir, "session.json")
+class SessionStore private constructor(private val directory: File, private val cacheDirectory: File) {
+    constructor(context: Context) : this(context.filesDir, context.cacheDir)
+    internal constructor(directory: File) : this(directory, directory)
+
+    private var saveVersion = 0L
+    private val pcmFile get() = File(directory, "session.pcm")
+    private val metaFile get() = File(directory, "session.json")
 
     fun save(session: Session, tempo: Int, latencyMs: Int, density: ClickDensity, measurementGrid: MeasurementGrid) {
+        prepareSave(session, tempo, latencyMs, density, measurementGrid).invoke()
+    }
+
+    /** Snapshot a stopped session before the caller starts a background write. */
+    @Synchronized
+    internal fun prepareSave(session: Session, tempo: Int, latencyMs: Int, density: ClickDensity, measurementGrid: MeasurementGrid): () -> Unit {
+        val version = ++saveVersion
         val pcm = session.pcmCopy()
-        val bytes = ByteBuffer.allocate(pcm.size * 2).order(ByteOrder.LITTLE_ENDIAN)
-        bytes.asShortBuffer().put(pcm)
-        pcmFile.writeBytes(bytes.array())
         val meta = Meta(session.clicks.toList(), session.onsets.map { it.frame to it.deviationMs }, tempo, latencyMs, density, measurementGrid)
-        metaFile.writeText(Json.encodeToString(Meta.serializer(), meta))
+        return {
+            synchronized(this) {
+                if (version == saveVersion) {
+                    val bytes = ByteBuffer.allocate(pcm.size * 2).order(ByteOrder.LITTLE_ENDIAN)
+                    bytes.asShortBuffer().put(pcm)
+                    pcmFile.writeBytes(bytes.array())
+                    metaFile.writeText(Json.encodeToString(Meta.serializer(), meta))
+                }
+            }
+        }
     }
 
     /** Returns (tempo, latencyMs, density) if a session was restored. */
@@ -49,11 +66,15 @@ class SessionStore(private val context: Context) {
         }.getOrNull()
     }
 
-    fun delete() { pcmFile.delete(); metaFile.delete() }
+    @Synchronized
+    fun delete() {
+        saveVersion++
+        pcmFile.delete(); metaFile.delete()
+    }
 
     /** Write a 16-bit mono WAV into the export cache dir and return the file. */
     fun exportWav(session: Session): File {
-        val dir = File(context.cacheDir, "export").apply { mkdirs() }
+        val dir = File(cacheDirectory, "export").apply { mkdirs() }
         val file = File(dir, "syncop-recording.wav")
         val pcm = session.pcmCopy()
         val dataBytes = pcm.size * 2

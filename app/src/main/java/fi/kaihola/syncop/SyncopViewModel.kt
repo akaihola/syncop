@@ -151,8 +151,8 @@ class SyncopViewModel(app: Application) : AndroidViewModel(app) {
     fun exportWav(): File = store.exportWav(session)
 
     private fun persist() {
-        val t = tempo; val l = manualLatencyMs; val d = clickDensity; val g = measurementGrid
-        viewModelScope.launch(Dispatchers.IO) { store.save(session, t, l, d, g) }
+        val save = store.prepareSave(session, tempo, manualLatencyMs, clickDensity, measurementGrid)
+        viewModelScope.launch(Dispatchers.IO) { save() }
     }
 
     override fun onCleared() { stop() }
