@@ -16,10 +16,10 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## In Progress
 
+## Completed
+
 - [2] Put click and clap measurement controls on the main screen, with quarter-note
   defaults and tempo in quarter notes per minute.
-
-## Completed
 
 - [1] Make the tempo dial move in the same direction as the drag.
 
