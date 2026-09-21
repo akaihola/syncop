@@ -64,9 +64,9 @@ class OnsetDetector(
         prevRms = rms
     }
 
-    fun reset() {
+    fun reset(startFrame: Long = 0) {
         hp.reset(); lp.forEach { it.reset() }
-        hopFill = 0; frame = 0; background = 0.0; prevRms = 0.0
+        hopFill = 0; frame = startFrame; background = 0.0; prevRms = 0.0
         lastOnset = -1L shl 40; maskEnd = Long.MIN_VALUE
     }
 }

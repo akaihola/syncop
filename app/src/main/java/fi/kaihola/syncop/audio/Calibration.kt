@@ -52,7 +52,8 @@ class Calibration(private val searchMs: Int = 250, leadMs: Int = 20) {
             if (acc > best) { best = acc; bestIdx = i - len + 1 }
         }
         val peakMean = best / len
-        bleedDetected = bestIdx >= 0 && peakMean > mean * 6 && peakMean > 0.002
+        // A peak at the right edge can be a truncated burst with a false early lag.
+        bleedDetected = bestIdx >= 0 && bestIdx + len < n && peakMean > mean * 6 && peakMean > 0.002
         if (!bleedDetected) return null
         val lag = bestIdx.toLong() - leadFrames
         lags.add(base + lag)

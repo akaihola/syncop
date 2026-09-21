@@ -57,7 +57,8 @@ All positions are **frames at 48 kHz on the output clock**. One second is
 3. The beat interval is `60 * 48000 / tempo` frames. The tempo is read at each
    beat, so a tempo change applies from the next beat.
 4. The input thread holds the microphone frames until both streams report an
-   `AudioTimestamp`, or for at most 500 ms. From the two timestamps it computes
+   `AudioTimestamp` with advancing output positions, or for 500 ms of captured
+   audio. From the two timestamps it computes
    how many input frames were captured before the first output frame was presented
    (`alignmentSkipFrames` in `audio/Calibration.kt`). It drops that many frames
    plus `latencyFrames`. If the value is negative, the input started after
@@ -86,8 +87,10 @@ Assumptions of the alignment (sources: the `AudioTimestamp`, `AudioTrack` and
   after start. The code waits until the reported output position advances.
   Oboe's full-duplex helper discards the first input callbacks for the same
   reason.
-- The audio clock and `System.nanoTime` can drift apart, so the timestamps are
-  read once at start only. The Android reference asks for sparse polling.
+- After startup, the correction is fixed for the run. This avoids jumps in the
+  stored recording, but does not correct clock drift in long runs. Android asks
+  for sparse timestamp polling after startup. See the
+  [timing research](tasks/4-stable-click-timing.md).
 - The skip can be negative. A warm output stream starts at once while the
   microphone takes about 85 ms to start on some devices (Zenfone 8), so the
   input is padded with silence. Clamping this to zero misaligned every warm
@@ -96,6 +99,8 @@ Assumptions of the alignment (sources: the `AudioTimestamp`, `AudioTrack` and
 ## Attack detection
 
 `OnsetDetector` reads the input stream in order and reports attack frames.
+On resume, its counter starts at the existing session length. Onset callbacks
+and bleed masks therefore use the same session frame origin.
 
 - The signal goes through a 100 Hz high pass and three cascaded 2 kHz low
   passes. This gives about 36 dB attenuation at the 4 kHz click.
@@ -118,16 +123,22 @@ Subtracting it overflows and no attack ever fires. It starts at `-1L shl 40`.
 ## Latency calibration
 
 After each click, `RecordEngine` collects input from 20 ms before the click
-frame to 250 ms after it and gives it to `Calibration.analyse`.
+frame to 250 ms after it and gives it to `Calibration.analyse` through
+`RecordingCalibration`. Late or incomplete windows are discarded. A click must
+be at least 274 ms from both neighbors to avoid ambiguous lag measurements.
+Dense click settings keep the previous estimate. Use 120 BPM and quarter-note
+clicks for calibration. Runs without valid startup timestamps also keep the
+previous estimate, because their lag includes an unknown startup offset.
 
 - The window is band passed at 4 kHz (Q = 8). The 4 ms segment with the highest
   mean amplitude is the candidate.
 - The lag is measured from the click frame. It can be negative when the applied
   latency shift overshoots. This is why the window starts 20 ms early.
-- The stored value is the applied latency minus the manual offset, plus the
-  lag, so the estimate is a total. Without this, each run measured only the
-  remaining lag and the estimate swung between the full latency and zero on
-  alternate runs.
+- The stored value is the actual total applied correction plus the lag. For
+  physical residual L and applied correction T, the measured lag is L - T.
+  Adding T recovers L. Subtracting the manual offset again would cancel that
+  offset on the next run. A calibrated run with manual offset M has bleed near
+  -M, unless the total correction was clamped to zero.
 - `RecordEngine.start` resets the calibration, the pending click queue and the
   window. Old lags and clicks from a previous run (or from before an erase)
   cannot leak into the new estimate.
@@ -139,7 +150,8 @@ frame to 250 ms after it and gives it to `Calibration.analyse`.
   survives Erase and restart. Only the first run on a fresh install records
   unshifted.
 - Measured residuals: Fairphone 4 about 7 to 11 ms, Zenfone 8 about 30 ms.
-- Settings shows the last estimate, which stays when a run finds no bleed.
+- Settings keeps the last valid estimate when a run finds fewer than three
+  bleeds, including zero detections.
   A bleed more than 20 ms ahead of the click is outside the window and is
   reported as "no click bleed detected".
 - The filter adds about 6 frames of delay to the lag (0.1 ms). Tests allow 10
@@ -161,7 +173,11 @@ frame to 250 ms after it and gives it to `Calibration.analyse`.
 
 `SessionStore` writes `session.pcm` (raw little endian PCM16) and
 `session.json` (clicks, onsets, tempo, manual latency) in `filesDir` when
-recording stops. Erase deletes both. The auto latency estimate is a property
+recording stops. The stopped session is copied before the background save starts.
+Each prepared save has a version. A newer save or Erase invalidates older queued
+saves. Writes and deletion share a lock, so Erase waits for an active write and
+then deletes both files. This can delay Erase while a large write finishes.
+The auto latency estimate is a property
 of the device, not the session: it is kept in the `syncop` shared preferences
 and survives erase and restart, so the shift is applied from the first run
 after the device has been calibrated once. Within a run the shift is fixed at
