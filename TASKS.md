@@ -10,10 +10,10 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## In Progress
 
+## Completed
+
 - [3] Correct negative timestamp alignment on the Zenfone 8 and preserve the
   auto-calibration estimate across Erase and restart.
-
-## Completed
 
 - [4] Keep leaked click offsets stable across recording runs, including after Erase;
   research Android audio timing accuracy.
