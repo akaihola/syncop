@@ -115,54 +115,39 @@ class RecordEngine(
             .setBufferSizeInBytes(max(minBuf, SAMPLE_RATE / 5 * 2))
             .build()
         val chunk = ShortArray(SAMPLE_RATE / 100)
-        var inputFrame = startFrame // frame index of the next input sample, in output clock
         // Input is held back until both streams report a timestamp, or for 500 ms of captured frames.
         // Then the frames captured before output frame startFrame was presented are dropped,
         // plus the correction fixed at start so a sound heard on a click lands on the click frame. If the
         // input started after the output, silence is padded in front instead.
         val held = ArrayList<ShortArray>()
         var heldFrames = 0
-        var skip = -1L
+        var input: AlignedInput? = null
         val alignment = StartupAlignment()
         record.startRecording()
         while (running.get()) {
             val n = record.read(chunk, 0, chunk.size)
             if (n <= 0) continue
-            if (skip < 0) {
+            if (input == null) {
                 held.add(chunk.copyOf(n)); heldFrames += n
                 val align = alignmentFrames(record, alignment)
-                skip = initialInputSkip(align, heldFrames, appliedLatencyFrames) ?: continue
+                val skip = initialInputSkip(align, heldFrames, appliedLatencyFrames) ?: continue
                 timestampAligned = align != null
-                if (skip < 0) {
-                    // Input started after output frame 0: pad with silence so frame indices line up.
-                    val pad = ShortArray((-skip).toInt())
-                    inputFrame = consume(pad, pad.size, inputFrame, 0)
-                    skip = 0
-                }
-                for (h in held) {
-                    inputFrame = consume(h, h.size, inputFrame, skip)
-                    skip = (skip - h.size).coerceAtLeast(0)
-                }
+                input = AlignedInput(startFrame, skip, ::consume)
+                for (h in held) input.feed(h, h.size)
                 held.clear()
                 continue
             }
-            inputFrame = consume(chunk, n, inputFrame, skip)
-            skip = (skip - n).coerceAtLeast(0)
+            input.feed(chunk, n)
         }
         record.stop(); record.release()
     }
 
-    /** Append [count] frames of [data] minus the first [skip] frames. Returns the next input frame. */
-    private fun consume(data: ShortArray, count: Int, inputFrame: Long, skip: Long): Long {
-        val offset = minOf(skip, count.toLong()).toInt()
-        val n = count - offset
-        if (n <= 0) return inputFrame
-        val samples = if (offset == 0) data else data.copyOfRange(offset, count)
+    /** Append aligned input and report its position on the output clock. */
+    private fun consume(samples: ShortArray, n: Int, inputFrame: Long) {
         session.append(samples, n)
         feedCalibration(samples, n, inputFrame)
         detector.feed(samples, n) { f -> onOnset(f) }
         onProgress(inputFrame + n)
-        return inputFrame + n
     }
 
     /**
@@ -185,5 +170,30 @@ class RecordEngine(
             onBleed(bleedFrame)
             detector.maskUntil(bleedFrame + ClickSynth.template.size * 3)
         }
+    }
+}
+
+/** Applies the signed startup shift once, across input chunks. */
+internal class AlignedInput(
+    startFrame: Long,
+    private var skip: Long,
+    private val consume: (ShortArray, Int, Long) -> Unit,
+) {
+    private var frame = startFrame
+
+    fun feed(data: ShortArray, count: Int) {
+        if (skip < 0) {
+            val pad = ShortArray((-skip).toInt())
+            consume(pad, pad.size, frame)
+            frame += pad.size
+            skip = 0
+        }
+        val offset = minOf(skip, count.toLong()).toInt()
+        skip -= offset
+        val n = count - offset
+        if (n <= 0) return
+        val samples = if (offset == 0) data else data.copyOfRange(offset, count)
+        consume(samples, n, frame)
+        frame += n
     }
 }
