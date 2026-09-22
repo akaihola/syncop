@@ -89,4 +89,31 @@ class CalibrationTest {
         }
         assertEquals(245f, cal.estimateMs!!, 0.5f)
     }
+    @Test
+    fun warmZenfoneInputStarts85MsLate() {
+        val skip = alignmentSkipFrames(
+            outNanos = 200_000_000, outFrame = 9600,
+            inNanos = 185_000_000, inFrame = 4800,
+        )
+        assertEquals(-4080L, skip)
+    }
+
+    @Test
+    fun equalStartTimesNeedNoAlignment() {
+        assertEquals(0L, alignmentSkipFrames(200_000_000, 9600, 100_000_000, 4800))
+    }
+
+    @Test
+    fun resetRequiresThreeNewSamples() {
+        val cal = Calibration()
+        repeat(3) { cal.analyse(windowWithBleed(cal, 1440)) }
+        cal.reset()
+        repeat(2) {
+            cal.analyse(windowWithBleed(cal, 480))
+            assertNull(cal.estimateMs)
+        }
+        cal.analyse(windowWithBleed(cal, 480))
+        assertEquals(10f, cal.estimateMs!!, 0.5f)
+    }
+
 }
