@@ -134,12 +134,16 @@ internal class TempoDrag(tempo: Int, private val pxPerBpm: Float) {
     fun move(pixels: Float): Int? {
         remainder += pixels
         val steps = (remainder / pxPerBpm).roundToInt()
-        if (steps == 0) return null
         remainder -= steps * pxPerBpm
         val next = tempo + steps
-        tempo = next.coerceIn(SyncopViewModel.MIN_TEMPO, SyncopViewModel.MAX_TEMPO)
-        // At a limit, forget the extra distance so that a reverse drag acts at once.
-        if (tempo != next) remainder = 0f
+        val clamped = next.coerceIn(SyncopViewModel.MIN_TEMPO, SyncopViewModel.MAX_TEMPO)
+        // At a limit, forget the extra distance so that the ruler stops and a reverse drag acts at once.
+        if (clamped != next ||
+            (clamped == SyncopViewModel.MAX_TEMPO && remainder > 0f) ||
+            (clamped == SyncopViewModel.MIN_TEMPO && remainder < 0f)
+        ) remainder = 0f
+        if (steps == 0) return null
+        tempo = clamped
         return tempo
     }
 }

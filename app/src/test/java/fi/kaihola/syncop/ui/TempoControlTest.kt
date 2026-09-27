@@ -51,6 +51,18 @@ class TempoControlTest {
     }
 
     @Test
+    fun rulerStopsAtLimits() {
+        val upper = TempoDrag(300, 6f)
+        assertNull(upper.move(2.9f))
+        assertEquals(0f, upper.offsetPx, 0f)
+        assertEquals(299, upper.move(-3.1f))
+        val lower = TempoDrag(1, 6f)
+        assertNull(lower.move(-2.9f))
+        assertEquals(0f, lower.offsetPx, 0f)
+        assertEquals(2, lower.move(3.1f))
+    }
+
+    @Test
     fun newGestureUsesLatestTempoAndClearsRemainder() {
         val previous = TempoDrag(120, 6f)
         assertNull(previous.move(2f))
