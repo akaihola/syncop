@@ -10,10 +10,10 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## In Progress
 
+## Completed
+
 - [*] Dragging the BPM tempo indicator doesn't work correctly. The BPM value jumps
   randomly by small amounts when dragging.
-
-## Completed
 
 - [3] Correct negative timestamp alignment on the Zenfone 8 and preserve the
   auto-calibration estimate across Erase and restart.
