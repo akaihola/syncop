@@ -10,44 +10,43 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## In Progress
 
-## Completed
+## Completed / Accepted
 
-- [*] Dragging the BPM tempo indicator doesn't work correctly. The BPM value jumps
+- [ ] [*] Dragging the BPM tempo indicator doesn't work correctly. The BPM value jumps
   randomly by small amounts when dragging.
 
-- [3] Correct negative timestamp alignment on the Zenfone 8 and preserve the
+- [ ] [3] Correct negative timestamp alignment on the Zenfone 8 and preserve the
   auto-calibration estimate across Erase and restart.
 
-- [4] Keep leaked click offsets stable across recording runs, including after Erase;
+- [ ] [4] Keep leaked click offsets stable across recording runs, including after Erase;
   research Android audio timing accuracy.
 
-- [2] Put click and clap measurement controls on the main screen, with quarter-note
+- [ ] [2] Put click and clap measurement controls on the main screen, with quarter-note
   defaults and tempo in quarter notes per minute.
 
-- [1] Make the tempo dial move in the same direction as the drag.
+- [ ] [1] Make the tempo dial move in the same direction as the drag.
 
-- [*] Let the user select the grid to measure recorded claps against between 1/1, 1/2,
+- [ ] [*] Let the user select the grid to measure recorded claps against between 1/1, 1/2,
   1/4, 1/8, 1/16, and 1/32. In other words, claps will be judged against the nearest
   grid line.
 
-- [*] Let the user select the click density between 1/1, 1/2, 1/4, 1/8, and 1/16.
+- [ ] [*] Let the user select the click density between 1/1, 1/2, 1/4, 1/8, and 1/16.
 
-- [*] The colored accuracy dots wobble up and down when scrolling.
+- [ ] [*] The colored accuracy dots wobble up and down when scrolling.
 
-- [*] Stretch the allowed range of the BPM tempo indicator to 1–300 BPM.
+- [ ] [*] Stretch the allowed range of the BPM tempo indicator to 1–300 BPM.
 
-- [*] Make the APK available for download from the repository.
-- [*] Always compile both a debug version and an optimized release version.
-- [*] Navigating the recording by dragging doesn't work. The timeline only moves a few
+- [ ] [*] Make the APK available for download from the repository.
+- [ ] [*] Always compile both a debug version and an optimized release version.
+- [ ] [*] Navigating the recording by dragging doesn't work. The timeline only moves a few
   pixels no matter how much I drag.
-- [*] App must work in horizontal orientation, too.
+- [ ] [*] App must work in horizontal orientation, too.
 
-- [*] There is no accuracy color coding for peaks in the waveform.
+- [ ] [*] There is no accuracy color coding for peaks in the waveform.
 
-- [*] Pinch zooming only zooms one small step at a time, not continuously as I continue
+- [ ] [*] Pinch zooming only zooms one small step at a time, not continuously as I continue
   to pinch more.
 
-## Accepted
 
 [1]: docs/tasks/1-tempo-dial-direction.md
 [2]: docs/tasks/2-main-screen-rhythm-controls.md
@@ -75,10 +74,18 @@ same time.
 
 ### TASKS.md maintenance sessions
 
-- Each issue bullet in every section must be prefixed with either
+- In `## Completed / Accepted`, `- [ ] [N] summary` or `- [ ] [*] summary`
+  means completed work awaiting user acceptance. `- [x] [N] summary` or
+  `- [x] [*] summary` means the user has accepted it. Only user acceptance
+  changes `[ ]` to `[x]`; completion, tests and deployment do not.
+- Move newly completed issues into `## Completed / Accepted` with `[ ]`.
+- During the next maintenance run, remove only `[x]` issues from this section,
+  plus their unused description files and reference-style links. Keep `[ ]`
+  issues and any files or links still referenced by another issue.
+- Each issue in every section must retain either
     - a numbered reference-style link (e.g. `[1]`) to a description file, or
     - `[*]` to indicate no description file is needed for a simple task.
-- List link references after the `## Accepted` issues and before the separator
+- List link references after the `## Completed / Accepted` issues and before the separator
   above `## Rules`.
 - Keep simple issues inline with `[*]`. For detailed issues, keep a short summary
   in TASKS.md and put requirements, rationale, examples, and acceptance criteria
@@ -90,15 +97,12 @@ same time.
 - Before you commit, check that all issue links resolve to existing files, each
   number identifies one issue, and each description file has a tracker link.
 - Any completed tasks which haven't yet been moved from `## In Progress` to
-  `## Completed` should be moved there.
+  `## Completed / Accepted` should be moved there.
 - Any in progress tasks which haven't yet been moved from `## Ordered backlog` or
   `## Scheduled` to `## In Progress` should be moved there.
-- Remove all issues the user has moved to the `## Accepted` section along with any
-  related description files in `docs/tasks/` and the reference-style links pointing to
-  them.
 - Ensure there are no duplicate sections, and that they are in the correct order:
   `## Unverified proposals` -> `## Ordered backlog` -> `## Scheduled` ->
-  `## In Progress` -> `## Completed` -> `## Accepted` -> `## Rules`.
+  `## In Progress` -> `## Completed / Accepted` -> `## Rules`.
 - If there are numbered issues in `TASKS.md` without a reference-style link or a file
   pointed to by a reference-style link, create both. Keep just enough of the description
   in `TASKS.md` and move details to the issue description file.
@@ -111,9 +115,9 @@ same time.
     - indented `- Depends on: [N]` bullets in TASKS.md, and
     - YAML frontmatter in description files.
 - Ensure backlog order respects dependencies.
-- When you move an issue to a different section, move its lines without a change. Keep
-  the prefix, the bullet text and the line wrapping the same. Git can then see the move,
-  and concurrent moves do not cause a conflict.
+- When you move an issue, preserve its identifier, text and line wrapping.
+  Change only the status checkbox when completion or user acceptance requires it.
+  This keeps moves identifiable in Git and reduces avoidable conflicts.
 
 ### Workflow for new issue completion
 
@@ -139,7 +143,8 @@ same time.
 3. Merge and deploy (typically by last steps of a task workflow)
 
 - Merge the rebased branch on `main`, and remove the worktree and branch.
-- Move the issue from `## In Progress` to `## Completed` in TASKS.md and commit.
+- Move the issue from `## In Progress` to `## Completed / Accepted` in TASKS.md with `[ ]`,
+  pending user acceptance, and commit.
 - Do any deployment steps if defined in the general development worklow.
 
 When TASKS.md conflicts during a rebase or merge:
