@@ -12,6 +12,8 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## Completed / Accepted
 
+- [ ] [*] Make the APK available for download from the repository.
+
 - [ ] [*] Dragging the BPM tempo indicator doesn't work correctly. The BPM value jumps
   randomly by small amounts when dragging.
 
@@ -36,7 +38,6 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 - [ ] [*] Stretch the allowed range of the BPM tempo indicator to 1–300 BPM.
 
-- [ ] [*] Make the APK available for download from the repository.
 - [ ] [*] Always compile both a debug version and an optimized release version.
 - [ ] [*] Navigating the recording by dragging doesn't work. The timeline only moves a few
   pixels no matter how much I drag.
