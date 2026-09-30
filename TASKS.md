@@ -10,9 +10,9 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## In Progress
 
-- [ ] [*] Make the APK available for download from the repository.
-
 ## Completed / Accepted
+
+- [ ] [*] Make the APK available for download from the repository.
 
 - [ ] [*] Dragging the BPM tempo indicator doesn't work correctly. The BPM value jumps
   randomly by small amounts when dragging.
