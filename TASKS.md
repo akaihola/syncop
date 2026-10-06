@@ -45,8 +45,9 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 - [ ] [*] There is no accuracy color coding for peaks in the waveform.
 
-- [ ] [*] Pinch zooming only zooms one small step at a time, not continuously as I continue
+- [x] [*] Pinch zooming only zooms one small step at a time, not continuously as I continue
   to pinch more.
+  <!-- hai:{"id":"simple-6ae56685a42ecdfa","updatedAt":"2026-10-06T18:24:16.448Z"} -->
 
 
 [1]: docs/tasks/1-tempo-dial-direction.md
