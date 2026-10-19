@@ -4,6 +4,51 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## Unverified proposals
 
+- [16] Run the Compose UI tests on the JVM and remove the duplicate calibration
+  lifecycle test
+  <!-- hai:{"id":"simple-045e4499-00df-4724-8cd2-9d4d3741c965","labels":["steward"],"createdAt":"2026-10-19T12:52:23.456Z","updatedAt":"2026-10-19T12:52:23.456Z"} -->
+
+- [15] Put startup alignment and calibration results behind narrower
+  RecordEngine interfaces
+  <!-- hai:{"id":"simple-d3bde7cd-678e-4525-a34b-c1c3b99f6034","labels":["steward"],"createdAt":"2026-10-19T12:52:22.974Z","updatedAt":"2026-10-19T12:52:22.974Z"} -->
+
+- [14] Correct the stale statements in the README, architecture, development and
+  device-testing docs
+  <!-- hai:{"id":"simple-f20de568-6c18-42fa-bd22-a937158d0c2d","labels":["steward"],"createdAt":"2026-10-19T12:52:22.657Z","updatedAt":"2026-10-19T12:52:22.657Z"} -->
+
+- [13] Check every push without release secrets, and pin one Gradle version
+  <!-- hai:{"id":"simple-c84a51fa-a4ca-4761-9a50-41968380882c","labels":["steward"],"createdAt":"2026-10-19T12:52:22.341Z","updatedAt":"2026-10-19T12:52:22.341Z"} -->
+
+- [12] Keep device calibration out of backups, and give exports unique names and
+  a lifetime
+  <!-- hai:{"id":"simple-5a14bf95-d29e-43ba-bf88-21f3b6dd268a","labels":["steward"],"createdAt":"2026-10-19T12:52:22.024Z","updatedAt":"2026-10-19T12:52:22.024Z"} -->
+
+- [11] Bound session memory, and move restore and export off the main thread
+    - Depends on: [6]
+
+  <!-- hai:{"id":"simple-31a17b04-87eb-4b9a-9f10-bb2f8fca6d57","labels":["steward"],"createdAt":"2026-10-19T12:52:21.705Z","updatedAt":"2026-10-19T12:52:21.705Z"} -->
+
+- [10] Stop the timeline drag position from overshooting the ends of the
+  recording
+  <!-- hai:{"id":"simple-7e08af02-5c40-4c86-9fae-80dd2e9caf6a","labels":["steward"],"createdAt":"2026-10-19T12:52:21.403Z","updatedAt":"2026-10-19T12:52:21.403Z"} -->
+
+- [9] Mask click bleed before the detector reports it, and tie calibration to
+  the audio route
+  <!-- hai:{"id":"simple-0b70b9d3-55db-4ba9-803e-ed014bc03530","labels":["steward"],"createdAt":"2026-10-19T12:52:21.071Z","updatedAt":"2026-10-19T12:52:21.071Z"} -->
+
+- [8] Make recording and playback stop and fail predictably
+  <!-- hai:{"id":"simple-91a3c586-d05e-4045-9676-718b34f59c42","labels":["steward"],"createdAt":"2026-10-19T12:52:20.745Z","updatedAt":"2026-10-19T12:52:20.745Z"} -->
+
+- [7] Keep the measurement-grid phase and the click density of each run when
+  scoring claps
+    - Depends on: [6]
+
+  <!-- hai:{"id":"simple-40227567-20fe-4b56-9a00-6dd9102f2529","labels":["steward"],"createdAt":"2026-10-19T12:52:20.340Z","updatedAt":"2026-10-19T12:52:20.340Z"} -->
+
+- [6] Make session saves atomic and validated, and save settings when they
+  change
+  <!-- hai:{"id":"simple-73ead9a6-bba5-45bf-9241-3cba148bf0b5","labels":["steward"],"createdAt":"2026-10-19T12:51:57.792Z","updatedAt":"2026-10-19T12:51:57.792Z"} -->
+
 ## Ordered backlog
 
 ## Scheduled
@@ -64,7 +109,29 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 [5]: docs/tasks/5-check-the-2026-09-16-architecture-review-s-remediation-plan-against-th.md
 
-<!-- hai:reserved-numbers:1,2,3,4,5 -->
+<!-- hai:reserved-numbers:1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16 -->
+
+[6]: docs/tasks/6-make-session-saves-atomic-and-validated-and-save-settings-when-they-ch.md
+
+[7]: docs/tasks/7-keep-the-measurement-grid-phase-and-the-click-density-of-each-run-when.md
+
+[8]: docs/tasks/8-make-recording-and-playback-stop-and-fail-predictably.md
+
+[9]: docs/tasks/9-mask-click-bleed-before-the-detector-reports-it-and-tie-calibration-to.md
+
+[10]: docs/tasks/10-stop-the-timeline-drag-position-from-overshooting-the-ends-of-the-reco.md
+
+[11]: docs/tasks/11-bound-session-memory-and-move-restore-and-export-off-the-main-thread.md
+
+[12]: docs/tasks/12-keep-device-calibration-out-of-backups-and-give-exports-unique-names-a.md
+
+[13]: docs/tasks/13-check-every-push-without-release-secrets-and-pin-one-gradle-version.md
+
+[14]: docs/tasks/14-correct-the-stale-statements-in-the-readme-architecture-development-an.md
+
+[15]: docs/tasks/15-put-startup-alignment-and-calibration-results-behind-narrower-recorden.md
+
+[16]: docs/tasks/16-run-the-compose-ui-tests-on-the-jvm-and-remove-the-duplicate-calibrati.md
 
 ## Rules
 
