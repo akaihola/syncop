@@ -6,11 +6,11 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## Ordered backlog
 
+## Scheduled
+
 - [5] Check the 2026-09-16 architecture review's remediation plan against the
   code and draft what remains
-  <!-- hai:{"id":"simple-c274dacb-48e6-406d-b555-46adc3db78a4","labels":["steward","review"],"createdAt":"2026-10-19T11:13:09.188Z","updatedAt":"2026-10-19T11:13:09.188Z"} -->
-
-## Scheduled
+  <!-- hai:{"id":"simple-c274dacb-48e6-406d-b555-46adc3db78a4","labels":["steward","review"],"createdAt":"2026-10-19T11:13:09.188Z","updatedAt":"2026-10-19T12:42:01.307Z"} -->
 
 ## In Progress
 
