@@ -378,3 +378,99 @@ Temporary evidence:
 -   `/tmp/syncop-architecture-review/project/app/build/reports/lint-results-debug.xml`
 
 Temporary files can be removed by environment cleanup. This plan contains the durable findings, triggers, measured probe outputs, references, and acceptance criteria.
+
+## Status, 2026-10-19
+
+This section records which findings and steps are done on `main`. Issue [5] in `TASKS.md` asked for this check. The text above this section is the original review. This check did not change it.
+
+### Method and limits
+
+-   Range: the 41 commits from the review baseline `e57d104` to `744a8d5`. The last code change is `0c2dd6f` from 2026-09-27. Issue [5] says 68 commits. That number counts by date from 2026-09-16, so it includes commits that are older than the baseline.
+-   The file name gives 2026-09-16 as the review date. The review text gives 2026-09-19, the same day as the baseline commit.
+-   Line numbers in this section refer to `main` on 2026-10-19, not to the baseline. As above, `src/` means `app/src/main/java/fi/kaihola/syncop/`.
+-   The check read the source, the tests and `git log` for each path. No Gradle build ran, because Android Gradle builds are not available on this host. No phone was used.
+-   Only F3 needed execution. A Python copy of the grid variant of `Session.deviationMs` gave the review's probe results again: 0, 0 and 0 ms for three quarter clicks on the 1/2 grid, 0 ms for the second click on the 1/1 grid, and 0 or -250 ms for the same frame with QUARTER or EIGHTH density. The copy is a transcription, not the Kotlin code. The Kotlin logic at `src/model/Session.kt:69-78` is the same as at the baseline, except for the fewer-than-two-clicks guard.
+-   The last recorded test run is in `docs/tasks/4-stable-click-timing.md`. All 46 JVM tests passed on 2026-09-21. Commits 3bce99b, a422dda, 44e8b5f and 0c2dd6f added tests after that run. The repository has no record of a run for them.
+
+Verdicts use four words. "Done" means the code and the tests do what the item asks. "Partly done" means some parts are done, and the table names the open parts. "Still open" means no commit changed the behaviour. "Obsolete" means the item no longer applies. No item is obsolete.
+
+### Findings
+
+| Finding | Verdict | Evidence on `main` | Issue |
+| --- | --- | --- | --- |
+| F1 | Done | d65a77d. `src/model/Session.kt:70` uses the nearest click when the session has fewer than two clicks. `SessionTest.quarterDefaultsHandleEmptyAndSingleClickSessions` covers zero and one click on all six grids. | None |
+| F2 | Done | 1482097. `RecordEngine.start` calls `detector.reset(startFrame)`, see `src/audio/RecordEngine.kt:55` and `src/audio/OnsetDetector.kt:67-71`. `AlignedInput` starts at the same frame and sends the padding through `consume`, so the PCM length and the detector frame stay equal. `OnsetDetectorTest.resumeUsesSessionFramesForOnsetsAndMasks` starts a run at frame 480,000 and checks the attack and the mask in session frames. 3bce99b added `RecordEngineTest.resumedInputKeepsExistingSamplesAndFramePositions`. No test drives the private `consume` path from end to end. | Test gap in [15] |
+| F3 | Still open | `src/model/Session.kt:69-78` still uses the nearest click as the grid anchor and the gap to its neighbour as the period. `SessionStore.Meta` at `src/SessionStore.kt:15-23` still stores one tempo and one density. The Python copy above gives the review's probe results. | [7] |
+| F4 | Partly done | 0732665. `prepareSave` copies the stopped session after the recorder threads end, `src/SessionStore.kt:38-54`. A version number cancels older queued saves, and `delete` increments it, `src/SessionStore.kt:69-73`. `SessionStoreTest` has two tests for this. Still open: the PCM and JSON files are written in place, one after the other, at lines 49-50. `load` checks nothing and hides errors with `getOrNull`, lines 56-67. `delete` ignores a failed delete. The app shows no save result. Settings are saved only when a recording stops, `src/SyncopViewModel.kt:135,153-156`. `clicksOnPlayback` is never saved. `onCleared` still starts the save on `viewModelScope`, line 158. The fix also adds a new risk. The lock is held for the full file write, and `prepareSave` from `stop` and `delete` from `erase` run on the main thread. They wait while a large write runs. `docs/architecture.md:177-179` states the Erase delay. | [6] |
+| F5 | Partly done | 1482097 and 9631be5. `RecordingCalibration` starts a window only at the frame 20 ms before its click, and it drops late requests, `src/audio/RecordingCalibration.kt:35-47`. Only clicks at least 274 ms from both neighbours go into the queue, lines 21-27. Dense settings therefore give no estimate, and `denseClicksDoNotProduceAnAmbiguousEstimate` tests this. The stored estimate stays, `src/SyncopViewModel.kt:71-75`, with tests from a422dda. `src/audio/Calibration.kt:55-56` rejects peaks at the window edge. The applied correction is fixed for the run, `src/audio/RecordEngine.kt:56-57`. Runs without timestamps do not calibrate. Still open: the mask is set only when the 270 ms window is complete, `src/audio/RecordingCalibration.kt:49-51` and `src/audio/RecordEngine.kt:168-173`. By then the detector has processed the bleed. Dense settings set no mask at all. No engine-level test covers masking. Nobody has done the six-run phone check, `docs/tasks/4-stable-click-timing.md:100-102`. | [9] |
+| F6 | Still open | `src/audio/RecordEngine.kt:70-105,110-143` and `src/audio/PlaybackEngine.kt:32-61` have no `try`/`finally`. `src/audio/RecordEngine.kt:129` loops forever on a negative read. Both engines ignore the write result, `RecordEngine.kt:100` and `PlaybackEngine.kt:47`. The ViewModel sets the transport state before the engine starts, `src/SyncopViewModel.kt:121-123,129-130`. Both `stop` methods join without a time limit, `RecordEngine.kt:66` and `PlaybackEngine.kt:29`. `PlaybackEngine.kt` has no commit since the baseline. | [8] |
+| F7 | Still open | `src/model/Session.kt:17,87-107` keeps one growing array and does not shrink it. Save and export make full copies, `src/SessionStore.kt:42-50,79-87`. Load runs on the main thread in `SyncopViewModel.init`, lines 77-86, and export runs there in `MainActivity.shareWav`, lines 45-46. Since 0732665 the save copy `pcmCopy` also runs on the main thread. `src/ui/Timeline.kt:141-149` still searches all attacks for each pixel column. | [11] |
+| F8 | Still open | `src/ui/Timeline.kt` and `TimelineScrollTest.kt` have no commit since the baseline. `scrollPosition` at `src/ui/Timeline.kt:67-80` is set one time and never clamped. 0c2dd6f fixed the same type of fault in `TempoDrag.move` for the tempo ruler, not in the timeline. | [10] |
+| F9 | Still open | `app/src/main/AndroidManifest.xml:8` sets `allowBackup="true"` with no extraction rules. The manifest has no commit since the baseline. The calibration is in shared preferences, `src/SyncopViewModel.kt:27,74,84`. No code checks the audio route. | [12], route part in [9] |
+| F10 | Still open | `.github/workflows/release.yml` and `shell.nix` have no commit since the baseline. There is no other workflow and no Gradle wrapper. All seven documentation corrections are still open. Two small changes help. `docs/tasks/4-stable-click-timing.md` records dated checks with the command and the scope, and `docs/device-testing.md:131-135` warns about `tools/bleed_offsets.py`. | [13], [14] |
+
+### Remediation steps
+
+| Step | Verdict | Evidence | Issue |
+| --- | --- | --- | --- |
+| 1. Startup and resumed frames | Done | See F1 and F2. One-click scoring does not throw. A resumed attack and its mask use session frames, in detector-level tests. 46 JVM tests passed on 2026-09-21. `docs/architecture.md:101-103` describes the resume origin. Two small documentation gaps remain. Time model point 5 still says "nearest click", and no text says that markers saved before 1482097 can be wrong in resumed recordings. | Gaps in [14] |
+| 2. Save, load, resume and Erase | Partly done | See F4. | [6] |
+| 3. Timing history and grid phase | Still open | See F3. | [7] |
+| 4. Audio stop and failure | Still open | See F6. Only the click-tail item from the lower-priority list is done. | [8], [15] |
+| 5. Calibration scheduling and masking | Partly done | See F5. Done: window start frames, rejection of late requests, a bounded queue, a confidence rule of three lags plus isolation and edge rejection, a fixed correction for each run, and keeping the last valid estimate. Open: a timely mask, route invalidation and the phone record. | [9] |
+| 6. Session costs and navigation | Still open | See F7 and F8. | [10], [11] |
+| 7. Backup, calibration and export policy | Still open | See F9 and the export file item below. | [12] |
+| 8. Verification and guidance | Still open | See F10. Compose UI tests now exist in `app/src/androidTest/`, but nothing runs them. See N3. | [13], [14], [16] |
+
+The backlog reconciliation table above is a record of the tracker on 2026-09-19. Issues [1] to [4] are now in Completed and wait for user acceptance. F4, F6, F7 and F9 had no issue before this check. They have one now.
+
+### Lower-priority findings
+
+| Item | Verdict | Evidence | Issue |
+| --- | --- | --- | --- |
+| The click tail reads the live tempo | Done in code | 1482097 keeps `previousClick`, `src/audio/RecordEngine.kt:82-99`. The proposed test with a tempo change at a chunk boundary does not exist. | Test in [8] |
+| Click frames can pass the end of the captured PCM at stop | Still open | The output thread still adds each click before it writes the chunk, `src/audio/RecordEngine.kt:88-100`. No test checks for sorted clicks inside the PCM range. | [8] |
+| The 80 ms refractory period limits dense grids | Still open | `src/audio/OnsetDetector.kt:19` has not changed. `docs/architecture.md:111` and `docs/development.md:44` give the value. No text links it to dense grids, and no test covers it. | [9] |
+| `tools/bleed_offsets.py` has no confidence check | Partly done | The script has not changed. It still takes `np.argmax` at line 36. 7d1212b added a warning to `docs/device-testing.md:131-133`. | [9] |
+| Landscape column, transport labels and a timing readout | Partly done | 5599b99 moved the tempo unit below the tempo row. It also added `compactTempoKeepsBothButtonsVisible` and `landscapeShowsBothControlsAndTempoUnits`, but these are androidTest tests that have not run on a device. The 280 dp column at `src/ui/SyncopApp.kt:98`, the fixed "Play" and "Record" labels at lines 147-153, and the missing non-colour timing readout remain. | Not filed. The review puts this after core correctness, and it needs checks with large fonts and small screens on a phone. |
+| One shared export file name | Still open | `src/SessionStore.kt:78`. `delete` does not remove the export file. | [12] |
+| No license file | Still open | `git ls-files` shows no license file. | Not filed. This is a decision for the owner, not a code task. |
+| Dependency versions were not audited | No action | The review made no claim here. | None |
+
+### New findings in code added since the review
+
+The check looked for over-engineering and shallow modules. A shallow module has an interface that is almost as large as its implementation. Four findings follow.
+
+N1. Startup alignment is in four shallow parts. `alignmentSkipFrames` is in `src/audio/Calibration.kt:73-77`. `StartupAlignment` and `initialInputSkip` are in `src/audio/StartupAlignment.kt`. `AlignedInput` and the replay of held chunks are in `src/audio/RecordEngine.kt:122-140,176-199`. The caller must keep `held`, `heldFrames`, `timestampAligned` and `input` in step. No test covers the replay of held chunks. One aligner that takes raw chunks and timestamp pairs, and gives chunks on the session time line, would hide all of this. Issue [15].
+
+N2. A calibration result takes three steps. `RecordEngine` calls `onBleed(frame)`. The ViewModel ignores the frame and reads `recorder.calibrationMs` through the one-line wrapper `recorderCalibration()`, `src/SyncopViewModel.kt:59,69`. `RecordingCalibration.feed` takes an `aligned` flag with each chunk, `src/audio/RecordingCalibration.kt:29-34`, but the value is fixed for the run. When the flag is false, each chunk clears the queue again. A callback that carries the estimate, and a flag that the run sets one time, are simpler. Issue [15].
+
+N3. Nothing runs the instrumented tests, and one of them is a duplicate. `app/src/androidTest/` has 271 lines in `SyncopAppTest` and `CalibrationLifecycleTest`, from fe7f0b9, 5599b99 and 1482097. `app/build.gradle.kts:19,65-67` adds a test runner and three androidTest dependencies for them. No workflow runs `connectedDebugAndroidTest`. `docs/tasks/4-stable-click-timing.md:93,117-118` records two failed runs with "No connected devices!". `CalibrationLifecycleTest` checks the same behaviour as the JVM test `SyncopViewModelTest.shortRunKeepsEstimateAcrossEraseAndRecreation` from a422dda. Robolectric is already a test dependency, so the UI tests can run on the JVM. Issue [16].
+
+N4. Only tests call one production method. `SessionStore.save` at `src/SessionStore.kt:34-36` only wraps `prepareSave(...).invoke()`. The ViewModel calls `prepareSave`, `src/SyncopViewModel.kt:154`. Only `SyncopViewModelTest.kt:46` and `SyncopAppTest.kt:189` call `save`. Remove it, or make it the only save path, when issue [6] changes the store. Issue [6].
+
+### Issues filed
+
+The check filed issues [6] to [16] under "Unverified proposals" in `TASKS.md`, with the label `steward`. Each description has acceptance criteria. Hai puts new proposals at the top of the section, so `TASKS.md` lists them from [16] down to [6].
+
+| Issue | Covers | Depends on |
+| --- | --- | --- |
+| [6] Atomic, validated saves and saved settings | F4, step 2, N4 | None |
+| [7] Grid phase and per-run click density | F3, step 3 | [6] |
+| [8] Predictable audio stop and failure | F6, step 4, two lower-priority items | None |
+| [9] Timely bleed mask and route-bound calibration | F5, step 5, route part of F9, two lower-priority items | None |
+| [10] Timeline drag overshoot | F8, step 6 | None |
+| [11] Bounded session memory, IO off the main thread | F7, step 6 | [6] |
+| [12] Calibration out of backup, export file lifetime | F9, step 7, export file item | None |
+| [13] Push checks without secrets, one Gradle version | F10 CI part, step 8 | None |
+| [14] Documentation corrections | F10 documentation list, step 8, step 1 gaps | None |
+| [15] Narrower alignment and calibration interfaces | N1, N2 | None |
+| [16] Compose UI tests on the JVM | N3 | None |
+
+The review lists step 4 before step 5, but [9] does not depend on [8]. JVM tests of `RecordingCalibration` and `OnsetDetector` can test the open mask work without the audio adapters from step 4. [15] fits well before [8], because both change `RecordEngine.inputLoop`.
+
+### Verification of this check
+
+-   `python3 tools/check_tasks_md.py TASKS.md` passed after the issues were filed.
+-   Each `[N]` link in `TASKS.md` resolves to a file in `docs/tasks/`, and each file has one link.
+-   `git diff --stat main` lists only `TASKS.md`, this document and the new files in `docs/tasks/`. No code changed.
