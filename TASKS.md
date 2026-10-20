@@ -12,10 +12,6 @@ Rules for TASKS.md usage are at the bottom of the file.
   RecordEngine interfaces
   <!-- hai:{"id":"simple-d3bde7cd-678e-4525-a34b-c1c3b99f6034","labels":["steward"],"createdAt":"2026-10-19T12:52:22.974Z","updatedAt":"2026-10-19T12:52:22.974Z"} -->
 
-- [14] Correct the stale statements in the README, architecture, development and
-  device-testing docs
-  <!-- hai:{"id":"simple-f20de568-6c18-42fa-bd22-a937158d0c2d","labels":["steward"],"createdAt":"2026-10-19T12:52:22.657Z","updatedAt":"2026-10-19T12:52:22.657Z"} -->
-
 - [13] Check every push without release secrets, and pin one Gradle version
   <!-- hai:{"id":"simple-c84a51fa-a4ca-4761-9a50-41968380882c","labels":["steward"],"createdAt":"2026-10-19T12:52:22.341Z","updatedAt":"2026-10-19T12:52:22.341Z"} -->
 
@@ -50,6 +46,10 @@ Rules for TASKS.md usage are at the bottom of the file.
   <!-- hai:{"id":"simple-73ead9a6-bba5-45bf-9241-3cba148bf0b5","labels":["steward"],"createdAt":"2026-10-19T12:51:57.792Z","updatedAt":"2026-10-19T12:51:57.792Z"} -->
 
 ## Ordered backlog
+
+- [14] Correct the stale statements in the README, architecture, development and
+  device-testing docs
+  <!-- hai:{"id":"simple-f20de568-6c18-42fa-bd22-a937158d0c2d","labels":["steward"],"createdAt":"2026-10-19T12:52:22.657Z","updatedAt":"2026-10-20T19:38:47.983Z"} -->
 
 ## Scheduled
 
