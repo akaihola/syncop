@@ -47,11 +47,11 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## Ordered backlog
 
+## Scheduled
+
 - [14] Correct the stale statements in the README, architecture, development and
   device-testing docs
-  <!-- hai:{"id":"simple-f20de568-6c18-42fa-bd22-a937158d0c2d","labels":["steward"],"createdAt":"2026-10-19T12:52:22.657Z","updatedAt":"2026-10-20T19:38:47.983Z"} -->
-
-## Scheduled
+  <!-- hai:{"id":"simple-f20de568-6c18-42fa-bd22-a937158d0c2d","labels":["steward"],"createdAt":"2026-10-19T12:52:22.657Z","updatedAt":"2026-10-20T20:22:09.147Z"} -->
 
 ## In Progress
 
