@@ -38,7 +38,7 @@ described in the [development guide][dev].
 - [Architecture and design decisions][arch]
 - [Development guide][dev] (build environment, tests, tuning knobs)
 - [Device testing][devtest] (connecting phones, pulling raw recordings, measured latencies)
-- Issues: `TASKS.md`
+- Issues: [TASKS.md]
 
 ## How timing works
 
@@ -47,10 +47,13 @@ output stream at beat frames and records those frames. Microphone input is appen
 session shifted by the latency offset (auto + manual). The auto offset is measured from
 the speaker bleed of the click, saved on the device and applied from the next recording
 on, also after erasing. Attacks are found from the RMS
-envelope of the 100 Hz – 2.5 kHz band and scored against the nearest click; the click sits
-at 4 kHz so it stays out of that band.
+envelope of the 100 Hz to 2 kHz band. Attacks are scored against the selected
+measurement grid. Click density sets the audible click spacing separately.
+The click is at 4 kHz, above the detector band.
 
 [releases]: https://github.com/akaihola/syncop/releases/latest
 [arch]: docs/architecture.md
 [dev]: docs/development.md
 [devtest]: docs/device-testing.md
+
+[TASKS.md]: TASKS.md

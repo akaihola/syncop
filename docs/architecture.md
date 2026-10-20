@@ -5,7 +5,8 @@ before you change the audio or timeline code.
 
 ## Requirements and decisions
 
-These decisions were agreed with the product owner on 2026-09-05.
+The initial decisions were agreed with the product owner on 2026-09-05.
+This table includes later changes to click density and measurement grids.
 
 | Topic | Decision |
 | --- | --- |
@@ -13,8 +14,8 @@ These decisions were agreed with the product owner on 2026-09-05.
 | Minimum Android | API 31 (Android 12) |
 | Package and name | `fi.kaihola.syncop`, "Syncop" |
 | Tempo | 1 to 300 BPM, default 120 |
-| Beat scoring | Only main beats. No subdivisions, no accents |
-| Marker colour | Green at 0 ms. Red at 50 ms or more from the nearest click. Yellow and orange between |
+| Beat scoring | Select a measurement grid from 1/1 to 1/32. Select click density separately from 1/1 to 1/16. Both default to 1/4. No accents |
+| Marker colour | Green at 0 ms. Red at 50 ms or more from the nearest measurement-grid line. Yellow and orange between |
 | Timeline zoom | Pinch gesture, 1 to 30 seconds visible |
 | Playback start | From the time under the fixed playhead line |
 | Clicks in playback | User toggle in settings, default off |
@@ -24,24 +25,28 @@ These decisions were agreed with the product owner on 2026-09-05.
 
 ## Modules
 
-All code is in `app/src/main/java/fi/kaihola/syncop/`.
+All code is in [app/src/main/java/fi/kaihola/syncop/].
 
 | File | Responsibility |
 | --- | --- |
-| `model/Session.kt` | Mono PCM16 buffer at 48 kHz, list of click frames, list of attacks (`Onset`) |
-| `model/BeatColor.kt` | Deviation in ms to ARGB colour (green to red) |
-| `audio/ClickSynth.kt` | The 4 kHz, 4 ms click sample. Also the template for calibration |
-| `audio/Biquad.kt` | Second-order IIR filters (low pass, high pass, band pass) |
-| `audio/OnsetDetector.kt` | Streaming attack detector |
-| `audio/Calibration.kt` | Finds the click bleed after each click and estimates latency |
-| `audio/RecordEngine.kt` | Runs `AudioTrack` (clicks) and `AudioRecord` (microphone) together |
-| `audio/PlaybackEngine.kt` | Streams the session to `AudioTrack`, optionally mixes clicks |
-| `SessionStore.kt` | Save and load the session, write WAV for export |
-| `SyncopViewModel.kt` | Transport state, tempo, playhead, latency, calls to the engines |
-| `ui/Timeline.kt` | Canvas: envelope, click ticks, attack markers, playhead, gestures |
-| `ui/TempoControl.kt` | BPM number, minus and plus buttons, draggable ruler |
-| `ui/SyncopApp.kt` | Screen layout, transport buttons, erase and settings dialogs |
-| `MainActivity.kt` | Permission request, edge to edge, WAV share intent |
+| [model/Session.kt] | Mono PCM16 buffer at 48 kHz, list of click frames, list of attacks (`Onset`) |
+| [model/ClickDensity.kt] | Click spacing at the selected tempo, from whole notes to sixteenth notes |
+| [model/MeasurementGrid.kt] | Scoring grid choices, from whole notes to thirty-second notes |
+| [model/BeatColor.kt] | Deviation in ms to ARGB colour (green to red) |
+| [audio/ClickSynth.kt] | The 4 kHz, 4 ms click sample. Also the template for calibration |
+| [audio/Biquad.kt] | Second-order IIR filters (low pass, high pass, band pass) |
+| [audio/OnsetDetector.kt] | Streaming attack detector |
+| [audio/Calibration.kt] | Finds the click bleed after each click and estimates latency |
+| [audio/RecordingCalibration.kt] | Collects complete, isolated click windows and rejects runs without valid startup alignment |
+| [audio/StartupAlignment.kt] | Waits for advancing output timestamps; selects the input skip or the fallback after 500 ms of captured input |
+| [audio/RecordEngine.kt] | Runs `AudioTrack` (clicks) and `AudioRecord` (microphone) together |
+| [audio/PlaybackEngine.kt] | Streams the session to `AudioTrack`, optionally mixes clicks |
+| [SessionStore.kt] | Save and load the session, write WAV for export |
+| [SyncopViewModel.kt] | Transport state, tempo, playhead, latency, calls to the engines |
+| [ui/Timeline.kt] | Canvas: envelope, click ticks, attack markers, playhead, gestures |
+| [ui/TempoControl.kt] | BPM number, minus and plus buttons, draggable ruler |
+| [ui/SyncopApp.kt] | Screen layout, transport buttons, erase and settings dialogs |
+| [MainActivity.kt] | Permission request, edge to edge, WAV share intent |
 
 ## Time model
 
@@ -49,26 +54,32 @@ All positions are **frames at 48 kHz on the output clock**. One second is
 48 000 frames.
 
 1. When recording starts, both audio streams start at the current session
-   length. The first click comes one beat later. `AudioRecord` and `AudioTrack`
+   length. The first click comes one click interval later. `AudioRecord` and `AudioTrack`
    do not start at the same instant, and the difference changes on each run.
 2. The output thread writes 10 ms chunks. It counts frames as it writes. When
-   the frame of the next beat falls inside a chunk, it mixes the click into the
+   the frame of the next click falls inside a chunk, it mixes the click into the
    chunk at that offset and records the frame in `Session.clicks`.
-3. The beat interval is `60 * 48000 / tempo` frames. The tempo is read at each
-   beat, so a tempo change applies from the next beat.
+3. Tempo is in quarter notes per minute. The click interval is
+   `60 * 48000 * 4 / tempo / clickDensity.denominator` frames, rounded to the
+   nearest frame. The tempo is read at each click, so a tempo change applies
+   from the next click.
 4. The input thread holds the microphone frames until both streams report an
    `AudioTimestamp` with advancing output positions, or for 500 ms of captured
    audio. From the two timestamps it computes
    how many input frames were captured before the first output frame was presented
-   (`alignmentSkipFrames` in `audio/Calibration.kt`). It drops that many frames
+   (`alignmentSkipFrames` in [audio/Calibration.kt]). It drops that many frames
    plus `latencyFrames`. If the value is negative, the input started after
    output frame 0 and that many frames of silence are padded in front instead.
    This shifts the input so that a sound heard exactly on a click lands on the
    click frame. If no timestamp arrives, only `latencyFrames` are dropped, as
    before.
-5. The list of clicks is the source of truth for scoring. Each attack gets
-   `deviationMs` = distance to the nearest click. This is why tempo changes and
-   resumed recordings do not break the scoring.
+5. Each attack gets `deviationMs`, its signed distance to the nearest line of
+   the selected measurement grid. The code derives grid spacing from adjacent
+   saved clicks and the selected click density. With the 1/1 grid, or fewer
+   than two clicks, it uses the nearest saved click. Changing the grid while
+   stopped recalculates the scores. The session does not store a grid origin
+   or click density for each run. Scores can therefore be wrong across tempo
+   or density changes and resumed runs. See the [grid history issue].
 
 `latencyFrames` = (auto estimate + manual offset) in ms, converted to frames,
 never negative. The auto estimate is the residual after the timestamp
@@ -90,7 +101,7 @@ Assumptions of the alignment (sources: the `AudioTimestamp`, `AudioTrack` and
 - After startup, the correction is fixed for the run. This avoids jumps in the
   stored recording, but does not correct clock drift in long runs. Android asks
   for sparse timestamp polling after startup. See the
-  [timing research](tasks/4-stable-click-timing.md).
+  [timing research].
 - The skip can be negative. A warm output stream starts at once while the
   microphone takes about 85 ms to start on some devices (Zenfone 8), so the
   input is padded with silence. Clamping this to zero misaligned every warm
@@ -172,8 +183,10 @@ previous estimate, because their lag includes an unknown startup offset.
 ## Persistence and export
 
 `SessionStore` writes `session.pcm` (raw little endian PCM16) and
-`session.json` (clicks, onsets, tempo, manual latency) in `filesDir` when
+`session.json` (clicks, onsets, tempo, manual latency, click density and grid) in `filesDir` when
 recording stops. The stopped session is copied before the background save starts.
+The app gives no save completion signal. Stop does not mean that the files are
+ready to read; see the [raw recording procedure].
 Each prepared save has a version. A newer save or Erase invalidates older queued
 saves. Writes and deletion share a lock, so Erase waits for an active write and
 then deletes both files. This can delay Erase while a large write finishes.
@@ -185,17 +198,26 @@ start; a new estimate takes effect on the next start. Export writes a 44 byte WA
 PCM into `cacheDir/export/` and shares it through `FileProvider` with authority
 `fi.kaihola.syncop.files`.
 
+### Recordings saved before the resume fix
+
+Attack markers saved before commit `1482097` can have wrong positions in
+resumed recordings. The detector used to restart its frame counter at zero
+when recording resumed. Loading a saved session restores those marker frames;
+it does not detect the attacks again. Updating the app or changing the grid
+does not repair the saved positions. Keep the audio if needed, but use a new
+recording to test marker timing.
+
 ## Verification status (2026-09-05)
 
 - The JVM unit tests pass: attack detection within 10 ms, click bleed rejection,
   calibration lag, silence handling, nearest click deviation, colour ramp.
 - The debug APK builds. No device test was done by the agent. The product owner
-  tested on a device on 2026-09-06 and listed problems in `TASKS.md`.
+  tested on a device on 2026-09-06 and listed problems in [TASKS.md].
 - 2026-09-06: The click bleed offset fix (timestamp alignment, cumulative
   estimate, state reset) is covered by JVM tests only. The timestamp alignment
   needs a device test.
 - 2026-09-08: Device test on an ASUS Zenfone 8 with raw PCM pulled from a
-  debug build (see `device-testing.md`). Before the fixes the bleed sat
+  debug build (see [device-testing.md]). Before the fixes the bleed sat
   anywhere from 58 ms ahead to 30 ms behind the click, constant within a run.
   Cause: a negative timestamp alignment was clamped to zero, and Erase
   discarded the auto estimate. After the fixes the bleed sits at 0.0 to
@@ -204,18 +226,45 @@ PCM into `cacheDir/export/` and shares it through `FileProvider` with authority
 
 ## Known problems and probable causes
 
-These notes are for whoever works on the `TASKS.md` backlog.
+These notes are for whoever works on the [TASKS.md] backlog.
 
-- **Drag moves only a few pixels.** In `ui/Timeline.kt` the `pointerInput`
-  lambda captures `playhead` and `secondsVisible` once. Each pan event computes
-  the new position from the stale value, so the view returns to almost the same
-  place. Use `rememberUpdatedState` or accumulate the pan inside the gesture.
-- **Pinch zooms one step only.** Same cause: `secondsVisible` in the closure is
-  stale, so every zoom event starts from the old value.
+- **Timeline drag overshoot (F8).** Drag and pinch use current state, and the
+  app supports landscape. However, the timeline keeps a scroll position outside
+  the recording limits while the screen shows a clamped playhead. After a drag
+  beyond an end, the reverse drag must cancel this hidden distance before the
+  timeline moves. Erase can also leave this position out of date. See the
+  [timeline overshoot issue].
 - **Recorded waveform looks weak next to the click bleed.** The click template
   peaks at 0.8 of full scale and the display is linear. Options: draw the
   envelope on a dB or square root scale, or normalise to the recent peak.
-- **No colour coding on the waveform peaks.** Markers are drawn only where
-  `OnsetDetector` fired. If a hit is below the 0.02 floor or inside the 80 ms
-  refractory period, it gets no marker. Check the floor first.
-- **Landscape.** The activity is locked to portrait in `AndroidManifest.xml`.
+- **Some attacks have no marker.** Waveform columns with detected attacks use
+  the accuracy colour. An attack below the 0.02 floor or within the 80 ms
+  refractory period has no marker.
+
+[grid history issue]: tasks/7-keep-the-measurement-grid-phase-and-the-click-density-of-each-run-when.md
+[raw recording procedure]: device-testing.md#pull-the-raw-recording
+[timeline overshoot issue]: tasks/10-stop-the-timeline-drag-position-from-overshooting-the-ends-of-the-reco.md
+
+[app/src/main/java/fi/kaihola/syncop/]: ../app/src/main/java/fi/kaihola/syncop/
+[model/Session.kt]: ../app/src/main/java/fi/kaihola/syncop/model/Session.kt
+[model/ClickDensity.kt]: ../app/src/main/java/fi/kaihola/syncop/model/ClickDensity.kt
+[model/MeasurementGrid.kt]: ../app/src/main/java/fi/kaihola/syncop/model/MeasurementGrid.kt
+[model/BeatColor.kt]: ../app/src/main/java/fi/kaihola/syncop/model/BeatColor.kt
+[audio/ClickSynth.kt]: ../app/src/main/java/fi/kaihola/syncop/audio/ClickSynth.kt
+[audio/Biquad.kt]: ../app/src/main/java/fi/kaihola/syncop/audio/Biquad.kt
+[audio/OnsetDetector.kt]: ../app/src/main/java/fi/kaihola/syncop/audio/OnsetDetector.kt
+[audio/Calibration.kt]: ../app/src/main/java/fi/kaihola/syncop/audio/Calibration.kt
+[audio/RecordingCalibration.kt]: ../app/src/main/java/fi/kaihola/syncop/audio/RecordingCalibration.kt
+[audio/StartupAlignment.kt]: ../app/src/main/java/fi/kaihola/syncop/audio/StartupAlignment.kt
+[audio/RecordEngine.kt]: ../app/src/main/java/fi/kaihola/syncop/audio/RecordEngine.kt
+[audio/PlaybackEngine.kt]: ../app/src/main/java/fi/kaihola/syncop/audio/PlaybackEngine.kt
+[SessionStore.kt]: ../app/src/main/java/fi/kaihola/syncop/SessionStore.kt
+[SyncopViewModel.kt]: ../app/src/main/java/fi/kaihola/syncop/SyncopViewModel.kt
+[ui/Timeline.kt]: ../app/src/main/java/fi/kaihola/syncop/ui/Timeline.kt
+[ui/TempoControl.kt]: ../app/src/main/java/fi/kaihola/syncop/ui/TempoControl.kt
+[ui/SyncopApp.kt]: ../app/src/main/java/fi/kaihola/syncop/ui/SyncopApp.kt
+[MainActivity.kt]: ../app/src/main/java/fi/kaihola/syncop/MainActivity.kt
+[TASKS.md]: ../TASKS.md
+[device-testing.md]: device-testing.md
+
+[timing research]: tasks/4-stable-click-timing.md

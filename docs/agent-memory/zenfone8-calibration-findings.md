@@ -1,6 +1,6 @@
 ---
 name: zenfone8-calibration-findings
-description: "2026-09-08 device investigation of unstable auto-calibration on the Zenfone 8; audio path is clean, the calibration is polluted by the player's own claps"
+description: "2026-09-08 device investigation of unstable auto-calibration on the Zenfone 8; timestamps are accurate; missing silence padding caused the startup offset, not claps"
 metadata: 
   node_type: memory
   type: project
@@ -8,15 +8,52 @@ metadata:
   modified: 2026-09-08T18:59:34.223Z
 ---
 
-On 2026-09-08 the Zenfone 8 ([[zenfone8-test-device]]) was probed with dumpsys while the app recorded. Facts not visible in the repo:
+On 2026-09-08, we checked the [Zenfone 8 test device] with dumpsys while the
+app recorded. These are the results from that investigation.
 
-- UNPROCESSED source is honoured, no input effects, input timestamps jitter under 1 ms, no overruns. Input HAL buffer 20 ms (not fast capture).
-- Output uses the FAST primary path, 4 ms mix period. AudioFlinger reports 117 to 139 ms track latency, varying per run. HAL start latency after standby 107 to 332 ms.
-- Raw PCM pulled from a debug build (run-as) over six Erase+Record cycles, phone lying still, applied latency 0: the click burst sat at +30, -28, -17, -41, -33, +30 ms relative to the click. Within a run it is constant to 0.1 ms, so no jitter or drift. The whole error is the one-shot start alignment from the first AudioTrack timestamp.
-- Bursts more than 20 ms ahead fall outside the Calibration search window, so those runs report "no click bleed detected". The Settings value keeps its old number unless Erase was pressed, which hid this at first.
-- Click bleed at the mic peaks about -25 dBFS. The clap-pollution theory from earlier that day was wrong for the user's symptom; keep it only as a secondary robustness concern.
-- The share sheet route to get a WAV off the phone is unsafe with adb taps: one attempt uploaded a file to the user's Dropbox.
+- The input used UNPROCESSED with no effects. Input timestamp jitter was less
+  than 1 ms, with no overruns. The input HAL buffer was 20 ms, without fast
+  capture.
+- The output used the FAST primary path with a 4 ms mix period. AudioFlinger
+  reported track latency of 117 to 139 ms. HAL start latency after standby
+  was 107 to 332 ms.
+- We copied raw PCM from a debug build with run-as over six Erase and Record
+  cycles. The phone did not move, and applied latency was zero. Click bursts
+  were at +30, -28, -17, -41, -33 and +30 ms relative to saved clicks. Within
+  each run the offset was constant to 0.1 ms. This showed a startup alignment
+  fault, rather than jitter or drift.
+- Bursts more than 20 ms early were outside the calibration search window.
+  Those runs reported "no click bleed detected". At that time, Settings kept
+  its old value unless Erase was pressed. This made the fault harder to find.
+- Click bleed at the microphone peaked at about -25 dBFS. The earlier theory
+  that claps caused this fault was wrong. Claps remain a possible separate
+  calibration concern, but these results do not establish that cause.
+- Do not use adb taps on the share sheet to collect test data. One attempt
+  uploaded a file to the user's Dropbox. Copy raw data from a debug build.
 
-**Why:** Instrumented runs showed the timestamps are accurate and stable. When the output HAL is still warm, output starts instantly and the input starts about 80 to 90 ms later. alignmentSkipFrames then computes a negative value and clamps it to 0 ("input that started late is not padded"), so the input is misaligned by exactly that amount. Predicted offsets from the timestamps matched the measured burst positions within 0.5 ms. When the output is cold (150 ms start latency) the input starts first, the positive skip is applied, and the run is correct.
+## Cause
 
-**How to apply:** Fixed in commit e25fe4d (pad silence for negative alignment). Verified 2026-09-08 on the Zenfone over six Erase+Record cycles with mixed pauses: burst at 30.2 to 30.4 ms in every run. The Zenfone's true residual is about 30 ms. The Zenfone still runs the debug build; the signed release must be reinstalled from GitHub. The auto estimate is also persisted in shared preferences and survives Erase (commit after e25fe4d), verified: bursts at 0.0 to 0.4 ms after Erase and after an app restart. Do not chase the bleed detector for this bug.
+The timestamps were accurate and stable. With a warm output HAL, output
+started at once, but input started about 80 to 90 ms later. The old code
+clamped a negative `alignmentSkipFrames` value to zero instead of adding
+silence. The resulting error matched the measured burst positions within
+0.5 ms. With a cold output HAL (150 ms start latency), input started first.
+The positive skip then aligned the streams correctly.
+
+## Fix and verification
+
+Commit `e25fe4d` added silence padding for negative alignment. We verified it
+on 2026-09-08 over six Erase and Record cycles with different pauses. Bursts
+were at 30.2 to 30.4 ms in every run. The device residual was about 30 ms.
+
+A later commit saved the auto estimate in shared preferences across Erase.
+Verification then found bursts at 0.0 to 0.4 ms after Erase and an app restart.
+These results identify startup alignment as the cause of the reported fault.
+
+At the end of the investigation, the Zenfone had a debug build installed.
+To restore the signed release, download it from GitHub. Follow the
+[debug installation warning] before changing builds: uninstall deletes app
+data and the calibration estimate.
+
+[Zenfone 8 test device]: zenfone8-test-device.md
+[debug installation warning]: ../device-testing.md#pull-the-raw-recording

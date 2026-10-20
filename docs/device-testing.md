@@ -1,7 +1,7 @@
 # Device testing
 
 This document tells you how to test timing on a real phone and what we
-learned on 2026-09-08 from the ASUS Zenfone 8. Read `architecture.md` first.
+learned on 2026-09-08 from the ASUS Zenfone 8. Read [architecture.md] first.
 
 ## Connect the phone
 
@@ -36,8 +36,16 @@ Dropbox by mistake. Pull the raw data instead, as shown below.
 
 ## Pull the raw recording
 
-Only a debug build allows this. Installing it replaces the release build
-because the signatures differ, so ask first.
+Only a debug build allows this. Debug and release builds use the same package
+name but different signing keys. A debug APK cannot update the signed release
+in place.
+
+**Warning:** `adb uninstall fi.kaihola.syncop` deletes the saved session,
+settings and device calibration estimate. Export any recording that you need
+before you uninstall. Use a disposable test installation. Ask the owner before
+you remove a release build or its data. If a debug build with the same signing
+key is already installed, use `adb install -r` to keep its data instead of
+uninstalling it.
 
 ```
 NIXPKGS_ALLOW_UNFREE=1 nix-shell --run 'gradle assembleDebug'
@@ -46,7 +54,20 @@ adb install app/build/outputs/apk/debug/app-debug.apk
 adb shell pm grant fi.kaihola.syncop android.permission.RECORD_AUDIO
 ```
 
-After each recording stops, the session is on disk:
+After recording stops, the app saves the session in the background. It gives
+no completion signal. Keep the app open and stopped. Do not Erase, start
+another recording or stop the app process while you wait or copy files.
+
+Check that both files exist and that their sizes and modification times stop
+changing before you copy them. A fixed wait is not proof of completion. These
+checks reduce the risk of an incomplete copy but do not guarantee a matching
+file pair: the app writes PCM first and JSON second, without an atomic save.
+After copying, check that JSON is valid, that the PCM size matches the expected
+recording duration (96 000 bytes per second), and that click and attack frames
+are within the recording. Copy again if the files are incomplete or out of date.
+Do not use an uncertain copy as timing evidence.
+
+Copy the files from the debug installation:
 
 ```
 adb exec-out run-as fi.kaihola.syncop cat files/session.pcm > run1.pcm
@@ -55,7 +76,7 @@ adb shell run-as fi.kaihola.syncop cat files/session.json > run1.json
 
 `session.pcm` is the aligned input (16-bit mono, 48 kHz). `session.json`
 holds the click frames. Measure where the click bleed sits relative to each
-click with `tools/bleed_offsets.py`:
+click with [tools/bleed_offsets.py]:
 
 ```
 uv run --with numpy --with scipy tools/bleed_offsets.py run1.pcm run1.json
@@ -96,7 +117,7 @@ Zenfone 8 facts from the 2026-09-08 investigation:
   HAL start latency 107 to 332 ms after standby. The output goes to standby
   3 s after a recording stops.
 - Both timestamps are accurate. The bug was in the app: see the alignment
-  notes in `architecture.md`.
+  notes in [architecture.md].
 
 ## Lessons
 
@@ -121,7 +142,7 @@ zero. First record enough clicks to obtain a calibration estimate.
    detected clicks, then make another full run. The estimate must not disappear.
 3. Restart the app, record again, and compare the raw PCM offsets with the
    saved click positions. Confirm that Erase did not restore old session data.
-4. Use `tools/bleed_offsets.py` at this click spacing. Record the median offset
+4. Use [tools/bleed_offsets.py] at this click spacing. Record the median offset
    and within-run spread separately for each run. On the documented Zenfone
    setup, target near zero and at most 0.5 ms between run medians after calibration.
    This target is not an Android timing guarantee.
@@ -133,3 +154,6 @@ neighboring click, so its output is not proof of correct lag assignment there.
 Use the synthetic window tests for that case. Record any changed route or audio
 processing along with the result. An emulator can run lifecycle tests but cannot
 verify speaker-to-microphone timing on a phone.
+
+[architecture.md]: architecture.md
+[tools/bleed_offsets.py]: ../tools/bleed_offsets.py
