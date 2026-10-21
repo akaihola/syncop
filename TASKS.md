@@ -53,9 +53,9 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## Completed / Accepted
 
-- [ ] [14] Correct the stale statements in the README, architecture, development and
+- [x] [14] Correct the stale statements in the README, architecture, development and
   device-testing docs
-      <!-- hai:{"id":"simple-f20de568-6c18-42fa-bd22-a937158d0c2d","labels":["steward"],"createdAt":"2026-10-19T12:52:22.657Z","updatedAt":"2026-10-20T20:25:34.591Z"} -->
+      <!-- hai:{"id":"simple-f20de568-6c18-42fa-bd22-a937158d0c2d","labels":["steward"],"createdAt":"2026-10-19T12:52:22.657Z","updatedAt":"2026-10-21T05:18:05.775Z"} -->
 
 - [x] [5] Check the 2026-09-16 architecture review's remediation plan against the
   code and draft what remains
