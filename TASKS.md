@@ -77,19 +77,23 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 - [ ] [1] Make the tempo dial move in the same direction as the drag.
 
-- [ ] [*] Let the user select the grid to measure recorded claps against between 1/1, 1/2,
+- [x] [*] Let the user select the grid to measure recorded claps against between 1/1, 1/2,
   1/4, 1/8, 1/16, and 1/32. In other words, claps will be judged against the nearest
   grid line.
+      <!-- hai:{"id":"simple-9bda80db92e2e991","updatedAt":"2026-10-21T14:14:23.523Z"} -->
 
-- [ ] [*] Let the user select the click density between 1/1, 1/2, 1/4, 1/8, and 1/16.
+- [x] [*] Let the user select the click density between 1/1, 1/2, 1/4, 1/8, and 1/16.
+      <!-- hai:{"id":"simple-8a8985acbc85d94f","updatedAt":"2026-10-21T14:14:24.357Z"} -->
 
 - [ ] [*] The colored accuracy dots wobble up and down when scrolling.
 
-- [ ] [*] Stretch the allowed range of the BPM tempo indicator to 1–300 BPM.
+- [x] [*] Stretch the allowed range of the BPM tempo indicator to 1–300 BPM.
+      <!-- hai:{"id":"simple-a9cb83a33c1d2941","updatedAt":"2026-10-21T14:14:25.184Z"} -->
 
 - [ ] [*] Always compile both a debug version and an optimized release version.
-- [ ] [*] Navigating the recording by dragging doesn't work. The timeline only moves a few
+- [x] [*] Navigating the recording by dragging doesn't work. The timeline only moves a few
   pixels no matter how much I drag.
+      <!-- hai:{"id":"simple-4822f9b5a1146497","updatedAt":"2026-10-21T14:14:25.972Z"} -->
 - [ ] [*] App must work in horizontal orientation, too.
 
 - [ ] [*] There is no accuracy color coding for peaks in the waveform.
