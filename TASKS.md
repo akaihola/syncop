@@ -47,6 +47,9 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## Ordered backlog
 
+- [17] Check syncop's README, agent guide and docs against current main
+  <!-- hai:{"id":"simple-4ec94c0c-f624-4f34-a29a-4056982c7057","labels":["steward","review"],"createdAt":"2026-10-22T00:17:03.899Z","updatedAt":"2026-10-22T00:17:03.899Z"} -->
+
 ## Scheduled
 
 ## In Progress
@@ -113,7 +116,7 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 [5]: docs/tasks/5-check-the-2026-09-16-architecture-review-s-remediation-plan-against-th.md
 
-<!-- hai:reserved-numbers:1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16 -->
+<!-- hai:reserved-numbers:1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17 -->
 
 [6]: docs/tasks/6-make-session-saves-atomic-and-validated-and-save-settings-when-they-ch.md
 
@@ -136,6 +139,8 @@ Rules for TASKS.md usage are at the bottom of the file.
 [15]: docs/tasks/15-put-startup-alignment-and-calibration-results-behind-narrower-recorden.md
 
 [16]: docs/tasks/16-run-the-compose-ui-tests-on-the-jvm-and-remove-the-duplicate-calibrati.md
+
+[17]: docs/tasks/17-check-syncop-s-readme-agent-guide-and-docs-against-current-main.md
 
 ## Rules
 
