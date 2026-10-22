@@ -16,16 +16,19 @@ This table includes later changes to click density and measurement grids.
 | Tempo | 1 to 300 BPM, default 120 |
 | Beat scoring | Select a measurement grid from 1/1 to 1/32. Select click density separately from 1/1 to 1/16. Both default to 1/4. No accents |
 | Marker colour | Green at 0 ms. Red at 50 ms or more from the nearest measurement-grid line. Yellow and orange between |
-| Timeline zoom | Pinch gesture, 1 to 30 seconds visible |
-| Playback start | From the time under the fixed playhead line |
+| Timeline zoom | Pinch gesture, 1 to 30 seconds visible; default 6 seconds |
+| Playback start | From the fixed playhead; from zero if the playhead is at the end |
 | Clicks in playback | User toggle in settings, default off |
-| Click bleed | Detect the app's own click in the microphone signal and ignore it |
-| Latency | Auto-calibrate from click bleed, plus a manual offset in settings |
+| Click bleed | Filters reduce bleed; calibration detects it. Full rejection is not guaranteed; see [attack detection] |
+| Latency | Auto-calibrate from click bleed; manual offset defaults to 0 ms, with a slider from -100 to +300 ms |
 | Persistence | Save the session in app storage. Restore on launch. Export as WAV |
 
 ## Modules
 
-All code is in [app/src/main/java/fi/kaihola/syncop/].
+[settings.gradle.kts] declares one Gradle module, `:app`.
+Production Kotlin code is in [app/src/main/java/fi/kaihola/syncop/], under
+package `fi.kaihola.syncop`. Tests and build commands are in the
+[development guide].
 
 | File | Responsibility |
 | --- | --- |
@@ -81,6 +84,11 @@ All positions are **frames at 48 kHz on the output clock**. One second is
    or click density for each run. Scores can therefore be wrong across tempo
    or density changes and resumed runs. See the [grid history issue].
 
+Click density and measurement grid can change only while stopped. Tempo can
+change during recording. The manual offset and auto estimate are read at the
+start of each recording run. [MainActivity.kt] stops recording or playback
+when the Activity receives `onStop`; there is no background recording service.
+
 `latencyFrames` = (auto estimate + manual offset) in ms, converted to frames,
 never negative. The auto estimate is the residual after the timestamp
 alignment: mostly the acoustic path from speaker to microphone plus any delay
@@ -121,7 +129,13 @@ and bleed masks therefore use the same session frame origin.
   -34 dBFS).
 - After an attack, 80 ms are ignored (refractory period).
 - The caller can mask a frame range with `maskUntil`. `RecordEngine` masks the
-  frames where the calibration found the click bleed.
+  frames where the calibration found the click bleed. This happens only after
+  a complete calibration window. It cannot remove an attack already reported
+  from that window. Filters and the detection floor reduce bleed, but full
+  rejection is not guaranteed. See the [click masking issue].
+
+Scoring also has limits for coarse grids and changes between runs. See the
+[time model].
 
 Why the floor is 0.02: a simulation of the click through the filter chain gave a
 peak hop RMS of 0.0125 at digital gain 0.5, while a moderate 440 Hz hit gave
@@ -153,18 +167,20 @@ previous estimate, because their lag includes an unknown startup offset.
 - `RecordEngine.start` resets the calibration, the pending click queue and the
   window. Old lags and clicks from a previous run (or from before an erase)
   cannot leak into the new estimate.
-- The candidate counts as click bleed only if its mean is at least 6 times the
-  window mean and above 0.002. Headphones give no bleed and no estimate.
+- The candidate counts as click bleed only if its mean is more than 6 times
+  the window mean and above 0.002, and its full segment ends before the window
+  boundary. Without detected bleed, no new estimate is produced.
 - The estimate is the median of the last 32 lags, available after 3 lags.
 - The estimate is applied at the next `RecordEngine.start`, not during the
-  run in which it was measured. It is stored in shared preferences and
-  survives Erase and restart. Only the first run on a fresh install records
-  unshifted.
-- Measured residuals: Fairphone 4 about 7 to 11 ms, Zenfone 8 about 30 ms.
+  run in which it was measured. A fresh install has no auto correction until
+  a run gives a valid estimate. Startup alignment and any manual offset still
+  apply. See [persistence and export] for storage across Erase and restart.
+- Historical device residuals are in the [device results].
 - Settings keeps the last valid estimate when a run finds fewer than three
   bleeds, including zero detections.
-  A bleed more than 20 ms ahead of the click is outside the window and is
-  reported as "no click bleed detected".
+  A bleed more than 20 ms ahead of the click is outside the window. Settings
+  shows "no click bleed detected yet" only when no estimate is stored; it
+  does not show whether the latest run found bleed.
 - The filter adds about 6 frames of delay to the lag (0.1 ms). Tests allow 10
   frames.
 
@@ -190,11 +206,19 @@ ready to read; see the [raw recording procedure].
 Each prepared save has a version. A newer save or Erase invalidates older queued
 saves. Writes and deletion share a lock, so Erase waits for an active write and
 then deletes both files. This can delay Erase while a large write finishes.
+
+Tempo, manual offset, density and grid are saved only when a recording stops.
+Changes made while stopped are not saved until another recording stops.
+The playback-click toggle is not saved and defaults to off in a new ViewModel.
+Erase deletes the session files but keeps the current controls in memory.
+After Erase and a new launch, session settings return to their defaults.
+The two session files are not an atomic save, and load does not validate their
+frame ranges. See the [session storage issue].
+
 The auto latency estimate is a property
 of the device, not the session: it is kept in the `syncop` shared preferences
 and survives erase and restart, so the shift is applied from the first run
-after the device has been calibrated once. Within a run the shift is fixed at
-start; a new estimate takes effect on the next start. Export writes a 44 byte WAV header plus the
+after the device has been calibrated once. Export writes a 44 byte WAV header plus the
 PCM into `cacheDir/export/` and shares it through `FileProvider` with authority
 `fi.kaihola.syncop.files`.
 
@@ -207,11 +231,14 @@ it does not detect the attacks again. Updating the app or changing the grid
 does not repair the saved positions. Keep the audio if needed, but use a new
 recording to test marker timing.
 
-## Verification status (2026-09-05)
+## Historical verification
 
-- The JVM unit tests pass: attack detection within 10 ms, click bleed rejection,
+These are dated records, not tests of current main. See the [documentation
+review] for the 2026-10-22 source check.
+
+- 2026-09-05: The JVM unit tests passed: attack detection within 10 ms, click bleed rejection,
   calibration lag, silence handling, nearest click deviation, colour ramp.
-- The debug APK builds. No device test was done by the agent. The product owner
+- 2026-09-05: The debug APK built. No device test was done by the agent. The product owner
   tested on a device on 2026-09-06 and listed problems in [TASKS.md].
 - 2026-09-06: The click bleed offset fix (timestamp alignment, cumulative
   estimate, state reset) is covered by JVM tests only. The timestamp alignment
@@ -268,3 +295,12 @@ These notes are for whoever works on the [TASKS.md] backlog.
 [device-testing.md]: device-testing.md
 
 [timing research]: tasks/4-stable-click-timing.md
+[settings.gradle.kts]: ../settings.gradle.kts
+[development guide]: development.md
+[attack detection]: #attack-detection
+[time model]: #time-model
+[persistence and export]: #persistence-and-export
+[device results]: device-testing.md#results-per-device
+[click masking issue]: tasks/9-mask-click-bleed-before-the-detector-reports-it-and-tie-calibration-to.md
+[session storage issue]: tasks/6-make-session-saves-atomic-and-validated-and-save-settings-when-they-ch.md
+[documentation review]: reviews/2026-10-22-docs-review.md

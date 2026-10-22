@@ -5,10 +5,9 @@ learned on 2026-09-08 from the ASUS Zenfone 8. Read [architecture.md] first.
 
 ## Connect the phone
 
-- USB is the normal way. If `lsusb` shows no new device and the phone shows
-  no USB notification, the data lines of the cable or the phone port are dead.
-  The Zenfone 8 used for testing charges over USB but never enumerates. Use
-  Wireless debugging on it (Developer options), then:
+- The 2026-09-08 Zenfone investigation used Wireless debugging because USB
+  data did not connect. See the [test device record] for the observations.
+  Enable Wireless debugging in Developer options, then:
 
   ```
   adb pair <ip>:<pair-port>
@@ -16,8 +15,9 @@ learned on 2026-09-08 from the ASUS Zenfone 8. Read [architecture.md] first.
   ```
 
   The port changes each time Wireless debugging is switched on.
-- Coding agents in the sandbox: the sandbox starts its own `adb` server and
-  cannot see the user's connection. Run `adb` with the sandbox disabled.
+- If a sandbox cannot reach the connected `adb` server, use an authorized
+  environment that can. The recorded Zenfone tests used `adb` outside the
+  sandbox.
 - When `adb devices` lists a stale `offline` entry as well, set
   `ANDROID_SERIAL` to the live one.
 
@@ -26,9 +26,12 @@ learned on 2026-09-08 from the ASUS Zenfone 8. Read [architecture.md] first.
 `adb shell input tap X Y` presses buttons. Get the coordinates from
 `adb shell uiautomator dump /sdcard/ui.xml` and read the `bounds` of the
 element whose `content-desc` is `Record`, `Settings`, `Erase` and so on.
-Coordinates on the Zenfone 8 (1080 x 2400): Record (556, 2130), Settings
+The dialog buttons use text labels, such as `Erase` and `Done`.
+Historical coordinates on the Zenfone 8 (1080 x 2400): Record (556, 2130), Settings
 (147, 2125), Erase (933, 2125), Erase dialog confirm (833, 1358), Settings
 Done (834, 1578).
+Read the current bounds before each test; these coordinates are not a current
+UI check.
 
 Do not use the Export WAV share sheet from `adb` taps. The targets are the
 user's cloud accounts, and one test uploaded a recording to the user's
@@ -82,9 +85,9 @@ click with [tools/bleed_offsets.py]:
 uv run --with numpy --with scipy tools/bleed_offsets.py run1.pcm run1.json
 ```
 
-The offsets must be the same for every click in a run (within 0.5 ms) and
-near 0 ms once the auto latency has been applied. A value that is constant
-within a run but different between runs points at the start alignment.
+Use the settings and targets in the [repeat-run check]. A value that is
+constant within a run but different between runs can indicate a startup
+alignment problem. It is not proof without checking the applied correction.
 
 ## Check the audio path
 
@@ -121,9 +124,10 @@ Zenfone 8 facts from the 2026-09-08 investigation:
 
 ## Lessons
 
-- Check whether the app really applied a change. A constant number in
-  Settings can be a stale value: the auto estimate only updates when a bleed
-  is found. Erase before each test run, or better, measure the PCM.
+- Check whether the app really applied a change. Settings keeps the last
+  valid estimate until a run produces at least three accepted bleeds. Erase
+  does not reset it. Measure the PCM; the displayed number alone does not
+  show that the latest run calibrated. See [latency calibration].
 - Simulations of one theory (for example claps polluting the calibration)
   are not evidence. The raw recording settled the question in minutes.
 - Check the build log for `BUILD FAILED` before installing. A failed build
@@ -149,11 +153,18 @@ zero. First record enough clicks to obtain a calibration estimate.
 5. Repeat with a small manual offset. A positive 10 ms offset should move the
    bleed to about -10 ms without changing the auto estimate by 10 ms per run.
 
-The script uses a broad search window. At dense click settings it can select a
-neighboring click, so its output is not proof of correct lag assignment there.
-Use the synthetic window tests for that case. Record any changed route or audio
-processing along with the result. An emulator can run lifecycle tests but cannot
-verify speaker-to-microphone timing on a phone.
+The script searches from 150 ms before to 250 ms after each click. It always
+selects a maximum and has no silence or confidence check. At dense settings it
+can select a neighboring click. Its output alone is not proof of detected
+bleed or correct lag assignment. Use the [synthetic window tests] for dense
+clicks. Record any changed route or audio processing with the result. An
+emulator cannot verify speaker-to-microphone timing on a phone. See the
+[test coverage] for the scope of the automated tests.
 
 [architecture.md]: architecture.md
 [tools/bleed_offsets.py]: ../tools/bleed_offsets.py
+[test device record]: agent-memory/zenfone8-test-device.md
+[repeat-run check]: #repeat-run-check-for-issue-4
+[latency calibration]: architecture.md#latency-calibration
+[synthetic window tests]: ../app/src/test/java/fi/kaihola/syncop/audio/RecordingCalibrationTest.kt
+[test coverage]: development.md#tests

@@ -9,21 +9,33 @@ On NixOS all of these come from [shell.nix]:
 NIXPKGS_ALLOW_UNFREE=1 nix-shell --run 'gradle testDebugUnitTest assembleDebug assembleRelease'
 ```
 
-The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. Install it
-with `adb install`. The optimized release APK is written to
-`app/build/outputs/apk/release/app-release-unsigned.apk`. It is unsigned unless the
-`SYNCOP_*` variables from the [Releases] section are set.
+This runs the JVM tests and builds both APK types in the `:app` module. Their
+output paths are:
+
+```text
+app/build/outputs/apk/debug/app-debug.apk
+app/build/outputs/apk/release/app-release-unsigned.apk
+```
+
+The release APK is optimized but unsigned unless the `SYNCOP_*` variables
+from the [Releases] section are set. Follow the [debug installation warning]
+before installing a debug APK over an existing app.
 
 Notes:
 
-- There is no Gradle wrapper. Use the Gradle from the shell.
+- There is no Gradle wrapper. The shell uses `pkgs.gradle` from the local
+  Nixpkgs channel; it does not pin a Gradle version. The [release workflow]
+  selects Gradle 8.11.1. This version difference is tracked in the
+  [build verification issue].
 - The SDK in the Nix store is read only. Gradle cannot install SDK components,
   so `buildToolsVersion` in [app/build.gradle.kts] must name a version that
   [shell.nix] provides. Both list 35.0.0; the shell also has 34.0.0 because the
   Android Gradle plugin asks for it by default.
-- For coding agents in the sandbox: `nix-shell` needs the Nix daemon socket,
-  which the sandbox blocks, so run it with the sandbox disabled and in the
-  background. `$TMPDIR` is not set outside the sandbox; use explicit log paths.
+- If a sandbox blocks the Nix daemon socket, use an authorized environment
+  with access to it. Wait for the build to exit and check its status before
+  using an APK; an old APK can remain after a failed build.
+- [gradle.properties] permits a 2 GiB Gradle heap. Compiler and test processes
+  can need more memory. Follow the task's memory limits before a build.
 
 ## Tests
 
@@ -31,16 +43,21 @@ Tests in [app/src/test/] run on the JVM with `gradle testDebugUnitTest`.
 They cover attack detection, calibration windows, startup alignment, input
 padding and dropping, session scoring, click density and session storage.
 UI helper tests cover timeline pan, zoom, marker placement and tempo dragging.
-[ViewModel tests] uses Robolectric to test Android preferences and
+[ViewModel tests] use Robolectric to test Android preferences and
 calibration state across Erase and ViewModel recreation. These tests do not
 verify the real audio hardware or the full engine lifecycle.
 
 Tests in [app/src/androidTest/] need a device or emulator. Run them with
 `gradle connectedDebugAndroidTest`. Compose UI tests cover tempo controls,
 independent click and grid choices, score updates, landscape layout and saved
-selections. A calibration lifecycle test checks state across short runs,
-Erase and reload. The release workflow runs the JVM tests, but does not run
-these instrumented tests.
+selections. The [calibration state test] feeds synthetic click windows and
+checks preferences across Erase and ViewModel recreation. It does not start
+the recording engine or test audio hardware, even when run on a phone.
+The release workflow runs the JVM tests, but does not run these instrumented
+tests.
+
+For local Android lint, use `gradle lintDebug`. These task names can also be
+qualified with `:app:`, for example `gradle :app:testDebugUnitTest`.
 
 Test speaker-to-microphone timing on a real device. See the
 [device testing guide] for connection steps, raw recordings and click bleed measurements.
@@ -51,12 +68,12 @@ An emulator cannot verify this timing.
 | Parameter | Location | Default | Effect |
 | --- | --- | --- | --- |
 | `RED_AT_MS` | [model/BeatColor.kt] | 50 | Deviation at which a marker is fully red |
-| `riseRatio` | `OnsetDetector` constructor | 3.0 | How much above the background an attack must be |
-| `minLevel` | `OnsetDetector` constructor | 0.02 | Absolute RMS floor for attacks |
-| `refractoryMs` | `OnsetDetector` constructor | 80 | Minimum gap between two attacks |
-| Low pass corner and stage count | `OnsetDetector` | 2 kHz, 3 | Click rejection versus sensitivity |
-| `FREQUENCY_HZ`, `DURATION_MS` | `ClickSynth` | 4000, 4 | Click sound. Keep it above the low pass corner |
-| `searchMs` | `Calibration` constructor | 250 | How long after a click the bleed is searched |
+| `riseRatio` | [attack detector] constructor | 3.0 | How much above the background an attack must be |
+| `minLevel` | [attack detector] constructor | 0.02 | Absolute RMS floor for attacks |
+| `refractoryMs` | [attack detector] constructor | 80 | Minimum gap between two attacks |
+| Low pass corner and stage count | [attack detector] | 2 kHz, 3 | Click rejection versus sensitivity |
+| `FREQUENCY_HZ`, `DURATION_MS` | [click synthesis] | 4000, 4 | Click sound. Keep it above the low pass corner |
+| `searchMs` | [calibration] constructor | 250 | How long after a click the bleed is searched |
 | `PLAYHEAD_FRACTION` | [ui/Timeline.kt] | 0.72 | Horizontal position of the playhead line |
 
 ## Releases
@@ -65,6 +82,10 @@ The GitHub Actions workflow [.github/workflows/release.yml] builds a signed
 release APK and attaches it to a GitHub Release when a tag that starts with `v`
 is pushed. A manual run (`workflow_dispatch`) only uploads the APK as a workflow
 artifact.
+
+It does not run on branch pushes or pull requests. It checks the signing
+secret before the JVM tests, and does not run lint or build the debug APK.
+See the [build verification issue] for the proposed separate checks.
 
 ### One-time setup
 
@@ -123,16 +144,20 @@ artifact.
 
 ### Signed local builds
 
-Set these environment variables before `gradle assembleRelease` to get
-`app/build/outputs/apk/release/app-release.apk` signed with your key:
+Set these environment variables before `gradle assembleRelease`:
 `SYNCOP_KEYSTORE_PATH`, `SYNCOP_KEYSTORE_PASSWORD`, `SYNCOP_KEY_ALIAS`,
 `SYNCOP_KEY_PASSWORD`.
 
+The signed APK is written to:
+
+```text
+app/build/outputs/apk/release/app-release.apk
+```
+
 ## Workflow
 
-Issues live in [TASKS.md]. Follow the rules at the end of that file. Write
-documentation and comments in Simplified Technical English for a junior
-engineer who is new to the project.
+Follow the [task rules] for issue moves, checks and merges. Follow the
+[agent guide] for writing rules and required reading.
 
 [app/src/test/]: ../app/src/test/
 [app/src/androidTest/]: ../app/src/androidTest/
@@ -149,6 +174,13 @@ engineer who is new to the project.
 [ui/Timeline.kt]: ../app/src/main/java/fi/kaihola/syncop/ui/Timeline.kt
 [.github/workflows/release.yml]: ../.github/workflows/release.yml
 [.gitignore]: ../.gitignore
-[TASKS.md]: ../TASKS.md
-
 [Releases]: #releases
+[release workflow]: ../.github/workflows/release.yml
+[build verification issue]: tasks/13-check-every-push-without-release-secrets-and-pin-one-gradle-version.md
+[gradle.properties]: ../gradle.properties
+[calibration state test]: ../app/src/androidTest/java/fi/kaihola/syncop/CalibrationLifecycleTest.kt
+[attack detector]: ../app/src/main/java/fi/kaihola/syncop/audio/OnsetDetector.kt
+[click synthesis]: ../app/src/main/java/fi/kaihola/syncop/audio/ClickSynth.kt
+[calibration]: ../app/src/main/java/fi/kaihola/syncop/audio/Calibration.kt
+[task rules]: ../TASKS.md#rules
+[agent guide]: ../AGENTS.md

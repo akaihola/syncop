@@ -12,4 +12,6 @@ The user's second test phone is an ASUS Zenfone 8 (model ASUS_I006D, Android 13,
 
 **Why:** The Fairphone 4 works on the same cable and port, so the fault is the Zenfone's port, a known Zenfone 8 failure.
 
-**How to apply:** Do not troubleshoot the cable again. Run adb with the sandbox disabled, because the sandboxed shell starts its own adb server and cannot see the wireless connection. Set ANDROID_SERIAL when a stale offline entry is also listed. Findings from the 2026-09-08 audio investigation are in [[zenfone8-calibration-findings]].
+**How to apply:** Use the [connection steps](../device-testing.md#connect-the-phone).
+The recorded tests needed adb outside the sandbox. See the
+[calibration findings](zenfone8-calibration-findings.md) for the audio investigation.

@@ -1,5 +1,8 @@
-- [Zenfone 8 test device] — USB data connection does not work; use wireless adb outside the sandbox.
-- [Zenfone 8 calibration findings] — timestamps are accurate; missing silence padding caused the startup offset. Claps did not cause the reported fault.
+# Device records
 
-[Zenfone 8 test device]: zenfone8-test-device.md
-[Zenfone 8 calibration findings]: zenfone8-calibration-findings.md
+These records describe the 2026-09-08 investigation. Use the
+[device guide](../device-testing.md) for test steps and the
+[architecture guide](../architecture.md) for current behavior.
+
+- [Zenfone 8 test device](zenfone8-test-device.md): USB and wireless connection observations.
+- [Zenfone 8 calibration findings](zenfone8-calibration-findings.md): measured offsets, cause and verification.

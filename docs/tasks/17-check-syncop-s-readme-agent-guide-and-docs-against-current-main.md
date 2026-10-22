@@ -19,3 +19,81 @@ syncop has had no documentation check yet, and 16 commits have landed on `main` 
 - Acceptance: the review file is on `main`, every document named in step 1 was read, and each change it lists names the code it now matches.
 
 Tracker: [the syncop tracker](../../TASKS.md).
+
+
+## Execution record, 2026-10-22
+
+The start move was committed on shared main as `b670146` with the supplied
+Hai command. The tracker was clean after the command exited. The worktree
+was rebased on that main commit before the document check.
+
+All nine in-scope documents were read. Seven guides were corrected. The
+[documentation review] records each change with code evidence, the current
+status of the old review, unresolved questions and one unfiled draft issue.
+The dated architecture review, calibration measurements and other task files
+were kept unchanged. This execution record is appended under the handoff
+instruction; the original task description is unchanged.
+
+### Local verification
+
+- **Passed:** `python3 tools/check_tasks_md.py TASKS.md` in the worktree and
+  against the shared tracker. Each issue is under one heading.
+- **Passed:** 136 local Markdown reference and anchor checks, the nine-document
+  inventory, all 17 numbered issue destinations, unique issue numbers, the
+  six ordered tracker sections, and the documentation-only diff. Protected
+  files were compared with the start commit. A temporary Python checker was
+  used; no test or tooling file was added to the repository.
+- **Passed:** `git diff --check`.
+- **Existing gap:** 13 other task descriptions lack tracker backlinks.
+  The [review limits] name each task. These files are outside this change.
+- **Skipped for memory:** `gradle testDebugUnitTest`, `gradle lintDebug`,
+  `gradle assembleDebug` and `gradle assembleRelease`. Available memory during
+  inspection was about 2.4 to 2.7 GiB; the configured Gradle heap alone can
+  use 2 GiB. Compiler and test processes would add to that. No Gradle process
+  was started. Task names and configuration were checked from source only.
+- **Not run by scope:** device/emulator tests, device commands and GitHub
+  Actions. No external links were fetched. Device steps were checked against
+  code only.
+
+The first temporary structure check omitted Hai's `[~]` active-state marker
+from its pattern and exited 1. After the pattern was corrected, the issue
+count and structure checks passed. The backlink gaps are real baseline gaps,
+not that checker error. Temporary-script style checks were also corrected
+before the final check. A diagnostic `tail -8` command failed; the relevant
+files had already been read and no evidence depends on that command.
+
+### Command memory record
+
+The batches below used a memory guard with a 600-second admission limit and
+a 60-second execution timeout. Admission required 2048 MiB, with a 1536 MiB
+fallback after the wait. The guard sampled memory every 0.2 seconds and would
+stop the process group below 1024 MiB or after swap growth above 512 MiB.
+No batch needed the fallback or was stopped. No build, full test suite or
+background job was launched.
+
+The inventory batches used `git ls-files`, a bounded `git log`, and streamed
+file reads. The code/test batch used `rg` within the application sources.
+The other batch names describe short reads, checks or local Git operations.
+All measurements below are MiB; elapsed and wait values are seconds. Swap
+growth is final use minus starting use. No command output is included here.
+
+| Command batch | Outcome | Wait | Admission | Final | Starting swap | Swap growth | Elapsed | Completion |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Rebase and document inventory | started at once | 0.0 | 2685.7 | 2674.4 | 2354.9 | -0.2 | 0.4 | exit 0 |
+| Read build and task rules | started at once | 0.0 | 2606.9 | 2605.8 | 2370.9 | 0.0 | 0.2 | exit 0 |
+| Read architecture and device documents | started at once | 0.1 | 2602.4 | 2587.8 | 2370.9 | 0.0 | 0.2 | exit 0 |
+| Read dated architecture review | started at once | 0.0 | 2630.5 | 2628.3 | 2371.9 | 0.0 | 0.2 | exit 0 |
+| Read state, storage and model code | started at once | 0.0 | 2630.4 | 2628.5 | 2371.9 | 0.0 | 0.2 | exit 0 |
+| Read remaining historical review and audio implementation | started at once | 0.0 | 2689.1 | 2680.9 | 2374.9 | 0.0 | 0.2 | exit 0 |
+| Read engine and detector code | started at once | 0.0 | 2476.1 | 2467.3 | 2367.4 | 0.0 | 0.2 | exit 0 |
+| Read UI and test coverage | started at once | 0.0 | 2553.1 | 2529.9 | 2366.9 | 0.0 | 0.2 | exit 0 |
+| Check focused test evidence and inherited guidance | started at once | 0.0 | 2397.6 | 2396.7 | 2366.1 | 0.0 | 0.2 | exit 0 |
+| Review documentation diff | started at once | 0.0 | 2685.6 | 2560.9 | 2474.3 | -0.5 | 0.4 | exit 0 |
+| Check documentation links and tracker structure | started at once | 0.0 | 2553.3 | 2660.3 | 2585.2 | 0.0 | 0.4 | exit 1 |
+| Inspect tracker validation result | started at once | 0.0 | 2482.5 | 2483.6 | 2573.0 | 0.0 | 0.2 | exit 0 |
+| Check baseline tracker links and active issue | started at once | 0.0 | 2506.3 | 2509.3 | 2569.0 | -0.2 | 0.4 | exit 0 |
+| Validate documents and tracker | started at once | 0.0 | 2677.2 | 2547.3 | 2564.0 | 0.0 | 1.2 | exit 0 |
+
+
+[documentation review]: ../reviews/2026-10-22-docs-review.md
+[review limits]: ../reviews/2026-10-22-docs-review.md#verification-and-limits
