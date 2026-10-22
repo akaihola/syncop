@@ -93,6 +93,22 @@ growth is final use minus starting use. No command output is included here.
 | Inspect tracker validation result | started at once | 0.0 | 2482.5 | 2483.6 | 2573.0 | 0.0 | 0.2 | exit 0 |
 | Check baseline tracker links and active issue | started at once | 0.0 | 2506.3 | 2509.3 | 2569.0 | -0.2 | 0.4 | exit 0 |
 | Validate documents and tracker | started at once | 0.0 | 2677.2 | 2547.3 | 2564.0 | 0.0 | 1.2 | exit 0 |
+| Write task execution record | started at once | 0.0 | 2471.0 | 2471.3 | 2559.1 | 0.0 | 0.2 | exit 0 |
+| Final documentation validation | started at once | 0.0 | 2527.2 | 2529.4 | 2564.3 | 0.0 | 0.6 | exit 0 |
+| Commit reviewed documentation | started at once | 0.0 | 2771.1 | 2767.4 | 2561.8 | 0.0 | 0.2 | exit 0 |
+| Merge documentation into main | started at once | 0.0 | 2728.4 | 2752.4 | 2559.8 | 0.0 | 0.2 | exit 0 |
+
+### Merge and handoff
+
+The review and corrections reached local main by a fast-forward merge of
+`8f3aec9` (`docs: check guides against current implementation`). No remote
+push or release was needed. The worktree and branch are retained.
+
+The document check passed for 136 local links and anchors. The tracker
+checker passed in both checkouts. The only remaining verification limits are
+the skipped Gradle/device checks and the 13 existing task backlink gaps listed
+above. No owner action is needed for this documentation task. The steward
+can decide whether to use the draft and schedule the backlink maintenance.
 
 
 [documentation review]: ../reviews/2026-10-22-docs-review.md
