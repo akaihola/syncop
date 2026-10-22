@@ -47,10 +47,10 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## Ordered backlog
 
-- [17] Check syncop's README, agent guide and docs against current main
-  <!-- hai:{"id":"simple-4ec94c0c-f624-4f34-a29a-4056982c7057","labels":["steward","review"],"createdAt":"2026-10-22T00:17:03.899Z","updatedAt":"2026-10-22T00:17:03.899Z"} -->
-
 ## Scheduled
+
+- [17] Check syncop's README, agent guide and docs against current main
+  <!-- hai:{"id":"simple-4ec94c0c-f624-4f34-a29a-4056982c7057","labels":["steward","review"],"createdAt":"2026-10-22T00:17:03.899Z","updatedAt":"2026-10-22T00:26:17.642Z"} -->
 
 ## In Progress
 
