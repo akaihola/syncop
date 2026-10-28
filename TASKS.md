@@ -207,6 +207,11 @@ same time.
 
 ### Workflow for new issue completion
 
+`## Ordered backlog` and `## Scheduled` are the pacer's launch queue.
+An agent or person doing the work itself must create or move the issue straight
+to `## In Progress` on `main`, commit that change, then create the worktree branch
+from there. `## Scheduled` is only for issues the heartbeat hands to the pacer.
+
 1. Choose issue and schedule work (typically by a heartbeat)
 
 - Pick the first backlog issue with no dependency to any uncompleted issue.
