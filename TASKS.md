@@ -47,11 +47,11 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## Scheduled
 
-- [16] Run the Compose UI tests on the JVM and remove the duplicate calibration
-  lifecycle test
-  <!-- hai:{"id":"simple-045e4499-00df-4724-8cd2-9d4d3741c965","labels":["steward"],"createdAt":"2026-10-19T12:52:23.456Z","updatedAt":"2026-11-02T03:00:52.877Z"} -->
-
 ## In Progress
+
+- [~] [16] Run the Compose UI tests on the JVM and remove the duplicate calibration
+  lifecycle test
+      <!-- hai:{"id":"simple-045e4499-00df-4724-8cd2-9d4d3741c965","labels":["steward"],"createdAt":"2026-10-19T12:52:23.456Z","updatedAt":"2026-11-02T03:01:03.897Z"} -->
 
 ## Completed / Accepted
 
