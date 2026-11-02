@@ -24,9 +24,6 @@ Rules for TASKS.md usage are at the bottom of the file.
   the audio route
   <!-- hai:{"id":"simple-0b70b9d3-55db-4ba9-803e-ed014bc03530","labels":["steward"],"createdAt":"2026-10-19T12:52:21.071Z","updatedAt":"2026-10-19T12:52:21.071Z"} -->
 
-- [8] Make recording and playback stop and fail predictably
-  <!-- hai:{"id":"simple-91a3c586-d05e-4045-9676-718b34f59c42","labels":["steward"],"createdAt":"2026-10-19T12:52:20.745Z","updatedAt":"2026-10-19T12:52:20.745Z"} -->
-
 - [7] Keep the measurement-grid phase and the click density of each run when
   scoring claps
     - Depends on: [6]
@@ -34,6 +31,9 @@ Rules for TASKS.md usage are at the bottom of the file.
   <!-- hai:{"id":"simple-40227567-20fe-4b56-9a00-6dd9102f2529","labels":["steward"],"createdAt":"2026-10-19T12:52:20.340Z","updatedAt":"2026-10-19T12:52:20.340Z"} -->
 
 ## Ordered backlog
+
+- [8] Make recording and playback stop and fail predictably
+  <!-- hai:{"id":"simple-91a3c586-d05e-4045-9676-718b34f59c42","labels":["steward"],"createdAt":"2026-10-19T12:52:20.745Z","updatedAt":"2026-11-02T03:26:13.618Z"} -->
 
 ## Scheduled
 
