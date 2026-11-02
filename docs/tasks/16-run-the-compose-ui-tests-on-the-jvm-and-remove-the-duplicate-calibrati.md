@@ -125,3 +125,77 @@ Only Antti settles this thread. The acceptance checkbox stays unchecked.
 [screen tests]: ../../app/src/test/java/fi/kaihola/syncop/ui/SyncopAppTest.kt
 [ViewModel calibration tests]: ../../app/src/test/java/fi/kaihola/syncop/SyncopViewModelTest.kt
 [development guide]: ../development.md#tests
+
+
+## Recorded checks after merge
+
+Base commit: `deb55ba51b02cdf4a6fb49b0dd438c953d6f7222`.
+Delivery and merged commit: `d4d3e5df8b6401e6cd3eee97fb6785389bc7b3f6`.
+The shared checkout stays on main. The task worktree is detached at the merged
+commit and has no tracked or untracked changes. Its build outputs are ignored.
+The worktree and task branch are retained.
+
+The evidence recorder ran each command below from that clean worktree.
+The JVM test output was removed first so all 70 tests ran again.
+All eight screen tests passed, with no skipped tests, failures or errors.
+Lint and the debug, unsigned release and instrumentation APK tasks passed.
+The latter has no device-test sources. Real-device audio remains unverified
+and outside this task. No device test was run or required for this move.
+
+The scope check compared literal base and delivery commits. It confirmed that
+app code and the existing ViewModel calibration tests did not change, all
+eight screen test names remain, no instrumentation test sources remain,
+the unused dependencies are gone, and the device instructions are present.
+Manual review also confirmed that the four ViewModel calibration tests cover
+separate calibration conditions.
+
+This project has no dependency lockfile or editable local build dependency.
+The receipt records SHA-256 hashes for the Gradle version catalog and Nix
+shell declaration. The Nix shell uses the existing local Nixpkgs channel.
+
+### Check: jvm-lint-builds
+
+```bash
+nix-shell --run 'gradle --no-daemon --max-workers=2 cleanTestDebugUnitTest testDebugUnitTest lintDebug assembleDebug assembleRelease assembleDebugAndroidTest' && python3 - <<'PYTEST'
+import xml.etree.ElementTree as E
+from pathlib import Path
+roots=[E.parse(p).getroot() for p in Path('app/build/test-results/testDebugUnitTest').glob('TEST-*.xml')]
+assert sum(int(r.get('tests')) for r in roots) == 70
+assert all(int(r.get(k,0)) == 0 for r in roots for k in ('failures','errors','skipped'))
+ui=next(r for r in roots if r.get('name') == 'fi.kaihola.syncop.ui.SyncopAppTest')
+assert ui.get('tests') == '8'
+print('PASS: 70 JVM tests; 8 Compose UI tests; no failures, errors or skipped tests')
+PYTEST
+```
+
+Result: exit 0.
+
+### Check: scope-calibration-docs
+
+```bash
+git diff --exit-code deb55ba51b02cdf4a6fb49b0dd438c953d6f7222 d4d3e5df8b6401e6cd3eee97fb6785389bc7b3f6 -- app/src/main app/src/test/java/fi/kaihola/syncop/SyncopViewModelTest.kt && git diff --check deb55ba51b02cdf4a6fb49b0dd438c953d6f7222 d4d3e5df8b6401e6cd3eee97fb6785389bc7b3f6 && python3 - <<'PYSCOPE'
+from pathlib import Path
+import re, subprocess
+old=subprocess.check_output(['git','show','deb55ba51b02cdf4a6fb49b0dd438c953d6f7222:app/src/androidTest/java/fi/kaihola/syncop/ui/SyncopAppTest.kt'],text=True)
+new=Path('app/src/test/java/fi/kaihola/syncop/ui/SyncopAppTest.kt').read_text()
+assert set(re.findall(r'@Test\s+fun (\w+)',old)) == set(re.findall(r'@Test\s+(?:@Config\([^\n]*\)\s+)?fun (\w+)',new))
+assert not list(Path('app/src/androidTest').rglob('*.kt'))
+assert 'androidTestImplementation' not in Path('app/build.gradle.kts').read_text()
+doc=Path('docs/development.md').read_text()
+assert all(s in doc for s in ('createComposeRule', 'connectedDebugAndroidTest', 'real device', 'no device-only automated tests'))
+assert 'CalibrationLifecycleTest' not in doc
+print('PASS: all 8 screen tests retained; duplicate calibration test deleted; ViewModel tests and app code unchanged; device test instructions present')
+PYSCOPE
+```
+
+Result: exit 0.
+
+- **Evidence record build:** `uv run /home/agent/my-knowledge/agents/steward/scripts/check-evidence.py record /home/agent/.local/state/kandev-pacer/t3/evidence/501d1e710d6dac0a94a8ba903ea6372ed1be12c99ea5d2ccf7c67366e314a161.evidence.json syncop [16] jvm-lint-builds`. started at once; wait 0.0 s; admission 53643 MiB; final 52526 MiB available; starting swap 408 MiB; swap growth 0 MiB; elapsed 30.0 s; exit 0.
+- **Evidence record scope:** `uv run /home/agent/my-knowledge/agents/steward/scripts/check-evidence.py record /home/agent/.local/state/kandev-pacer/t3/evidence/501d1e710d6dac0a94a8ba903ea6372ed1be12c99ea5d2ccf7c67366e314a161.evidence.json syncop [16] scope-calibration-docs`. started at once; wait 0.0 s; admission 52775 MiB; final 55439 MiB available; starting swap 408 MiB; swap growth 0 MiB; elapsed 2.0 s; exit 0.
+
+The [recorded receipt] contains the commands, hashes, native thread and run
+identity, timestamps, and check results. Steward can inspect this evidence.
+Antti acts next: review the result and settle the main task thread to accept
+it, or report a specific correction there. No operational action remains.
+
+[recorded receipt]: 16-run-the-compose-ui-tests-on-the-jvm-and-remove-the-duplicate-calibrati.evidence.json

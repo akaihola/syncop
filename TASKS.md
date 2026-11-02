@@ -49,11 +49,11 @@ Rules for TASKS.md usage are at the bottom of the file.
   change
       <!-- hai:{"id":"simple-73ead9a6-bba5-45bf-9241-3cba148bf0b5","labels":["steward"],"createdAt":"2026-10-19T12:51:57.792Z","updatedAt":"2026-11-02T03:01:51.827Z"} -->
 
-- [~] [16] Run the Compose UI tests on the JVM and remove the duplicate calibration
-  lifecycle test
-      <!-- hai:{"id":"simple-045e4499-00df-4724-8cd2-9d4d3741c965","labels":["steward"],"createdAt":"2026-10-19T12:52:23.456Z","updatedAt":"2026-11-02T03:01:03.897Z"} -->
-
 ## Completed / Accepted
+
+- [ ] [16] Run the Compose UI tests on the JVM and remove the duplicate calibration
+  lifecycle test
+      <!-- hai:{"id":"simple-045e4499-00df-4724-8cd2-9d4d3741c965","labels":["steward"],"createdAt":"2026-10-19T12:52:23.456Z","updatedAt":"2026-11-02T03:10:57.244Z"} -->
 
 - [ ] [17] Check syncop's README, agent guide and docs against current main
       <!-- hai:{"id":"simple-4ec94c0c-f624-4f34-a29a-4056982c7057","labels":["steward","review"],"createdAt":"2026-10-22T00:17:03.899Z","updatedAt":"2026-10-22T00:39:12.793Z"} -->
