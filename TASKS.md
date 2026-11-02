@@ -45,11 +45,11 @@ Rules for TASKS.md usage are at the bottom of the file.
   change
       <!-- hai:{"id":"simple-73ead9a6-bba5-45bf-9241-3cba148bf0b5","labels":["steward"],"createdAt":"2026-10-19T12:51:57.792Z","updatedAt":"2026-11-02T21:30:13.985Z"} -->
 
-- [ ] [10] Stop the timeline drag position from overshooting the ends of the
+- [x] [10] Stop the timeline drag position from overshooting the ends of the
   recording
     - Depends on: [16]
 
-      <!-- hai:{"id":"simple-7e08af02-5c40-4c86-9fae-80dd2e9caf6a","labels":["steward"],"createdAt":"2026-10-19T12:52:21.403Z","updatedAt":"2026-11-02T03:19:50.070Z"} -->
+      <!-- hai:{"id":"simple-7e08af02-5c40-4c86-9fae-80dd2e9caf6a","labels":["steward"],"createdAt":"2026-10-19T12:52:21.403Z","updatedAt":"2026-11-02T21:30:35.720Z"} -->
 
 - [x] [16] Run the Compose UI tests on the JVM and remove the duplicate calibration
   lifecycle test
