@@ -62,21 +62,21 @@ fun Timeline(
     Canvas(
         modifier
             .fillMaxSize()
-            .pointerInput(interactive) {
+            // Erase resets the position and zoom state used by the gesture handler.
+            .pointerInput(interactive, session, session.length == 0L) {
                 if (!interactive) return@pointerInput
-                while (true) {
-                    var scrollPosition = currentPlayhead.value
-                    var gestureSecondsVisible = currentSecondsVisible.value
-                    detectTransformGestures { _, pan, zoom, _ ->
-                        val framesPerPx = gestureSecondsVisible * SAMPLE_RATE / size.width
-                        if (pan.x != 0f) {
-                            scrollPosition = panFrame(scrollPosition, pan.x, framesPerPx)
-                            currentOnScroll.value(scrollPosition)
-                        }
-                        if (zoom != 1f) {
-                            gestureSecondsVisible = zoomSeconds(gestureSecondsVisible, zoom)
-                            currentOnZoom.value(gestureSecondsVisible)
-                        }
+                var scrollPosition = currentPlayhead.value
+                var gestureSecondsVisible = currentSecondsVisible.value
+                detectTransformGestures { _, pan, zoom, _ ->
+                    val framesPerPx = gestureSecondsVisible * SAMPLE_RATE / size.width
+                    if (pan.x != 0f) {
+                        scrollPosition = panFrame(scrollPosition, pan.x, framesPerPx)
+                            .coerceIn(0L, session.length)
+                        currentOnScroll.value(scrollPosition)
+                    }
+                    if (zoom != 1f) {
+                        gestureSecondsVisible = zoomSeconds(gestureSecondsVisible, zoom)
+                        currentOnZoom.value(gestureSecondsVisible)
                     }
                 }
             },

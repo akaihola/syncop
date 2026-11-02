@@ -195,6 +195,10 @@ previous estimate, because their lag includes an unknown startup offset.
   coloured by `deviationColor`.
 - `revision` in the ViewModel increments on every session change. The canvas
   reads it so Compose redraws.
+- Pan clamps the stored gesture position to the recording limits on each
+  event. A reverse drag therefore moves at once after either limit.
+- Erase makes the session empty and restarts the gesture handler from the
+  cleared playhead. The zoom level stays the same.
 
 ## Persistence and export
 
@@ -282,12 +286,6 @@ review] for the 2026-10-22 source check.
 
 These notes are for whoever works on the [TASKS.md] backlog.
 
-- **Timeline drag overshoot (F8).** Drag and pinch use current state, and the
-  app supports landscape. However, the timeline keeps a scroll position outside
-  the recording limits while the screen shows a clamped playhead. After a drag
-  beyond an end, the reverse drag must cancel this hidden distance before the
-  timeline moves. Erase can also leave this position out of date. See the
-  [timeline overshoot issue].
 - **Recorded waveform looks weak next to the click bleed.** The click template
   peaks at 0.8 of full scale and the display is linear. Options: draw the
   envelope on a dB or square root scale, or normalise to the recent peak.

@@ -51,6 +51,8 @@ verify the real audio hardware or the full engine lifecycle.
 `createComposeRule`. They cover tempo controls, independent click and grid
 choices, score updates, portrait and landscape layouts, and saved selections.
 Robolectric sets the screen size and orientation before each layout test.
+Timeline gesture tests use the same JVM setup. They check reverse drags at
+both recording limits, Erase, repeated pinch zoom, and combined pan and zoom.
 These tests use synthetic state and do not start the audio engine.
 The release workflow runs the JVM tests, including these UI tests.
 
