@@ -2,9 +2,6 @@ package fi.kaihola.syncop.ui
 
 import android.app.Application
 import android.content.ContextWrapper
-import android.content.pm.ActivityInfo
-import androidx.activity.ComponentActivity
-import android.content.res.Configuration
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.mutableIntStateOf
@@ -13,7 +10,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.lifecycle.ViewModelStore
 import androidx.test.platform.app.InstrumentationRegistry
 import fi.kaihola.syncop.SessionStore
@@ -26,15 +23,23 @@ import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w411dp-h891dp-port-xxhdpi")
 class SyncopAppTest {
-    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val compose = createComposeRule()
     private lateinit var directory: File
     private lateinit var app: Application
     private val models = ViewModelStore()
 
     @Before fun prepare() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val context = RuntimeEnvironment.getApplication()
         directory = File(context.cacheDir, "rhythm-${System.nanoTime()}").apply { mkdirs() }
         app = object : Application() {
             init {
@@ -57,16 +62,7 @@ class SyncopAppTest {
         models.put("model", it)
     }
 
-    private fun screen(vm: SyncopViewModel, landscape: Boolean = false) {
-        val orientation = if (landscape) Configuration.ORIENTATION_LANDSCAPE
-            else Configuration.ORIENTATION_PORTRAIT
-        compose.activityRule.scenario.onActivity {
-            it.requestedOrientation = if (landscape) ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-                else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        }
-        compose.waitUntil(10_000) {
-            compose.activity.resources.configuration.orientation == orientation
-        }
+    private fun screen(vm: SyncopViewModel) {
         compose.setContent { SyncopTheme { SyncopApp(vm, {}, {}) } }
     }
 
@@ -76,7 +72,15 @@ class SyncopAppTest {
         ) { action ->
             val results = mutableListOf<TextLayoutResult>()
             assertTrue(action(results))
-            assertTrue("Clipped text: $label", results.none { it.hasVisualOverflow })
+            // The paragraph can retain the available width after the text node shrinks.
+            // Check the rendered lines against the node bounds.
+            assertTrue("Clipped text: $label", results.all { result ->
+                !result.didOverflowHeight && (0 until result.lineCount).all { line ->
+                    result.getLineLeft(line) >= 0f &&
+                        result.getLineRight(line) <= result.size.width &&
+                        !result.isLineEllipsized(line)
+                }
+            })
         }
     }
 
@@ -137,8 +141,10 @@ class SyncopAppTest {
         }
     }
 
-    @Test fun landscapeShowsBothControlsAndTempoUnits() {
-        screen(model(), landscape = true)
+    @Test
+    @Config(qualifiers = "w891dp-h411dp-land-xxhdpi")
+    fun landscapeShowsBothControlsAndTempoUnits() {
+        screen(model())
         checkText("Clicks: 1/4")
         checkText("Measure claps: 1/4")
         checkTempo(120)

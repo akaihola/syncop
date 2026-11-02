@@ -47,14 +47,17 @@ UI helper tests cover timeline pan, zoom, marker placement and tempo dragging.
 calibration state across Erase and ViewModel recreation. These tests do not
 verify the real audio hardware or the full engine lifecycle.
 
-Tests in [app/src/androidTest/] need a device or emulator. Run them with
-`gradle connectedDebugAndroidTest`. Compose UI tests cover tempo controls,
-independent click and grid choices, score updates, landscape layout and saved
-selections. The [calibration state test] feeds synthetic click windows and
-checks preferences across Erase and ViewModel recreation. It does not start
-the recording engine or test audio hardware, even when run on a phone.
-The release workflow runs the JVM tests, but does not run these instrumented
-tests.
+[Compose UI tests] also run on the JVM with Robolectric and
+`createComposeRule`. They cover tempo controls, independent click and grid
+choices, score updates, portrait and landscape layouts, and saved selections.
+Robolectric sets the screen size and orientation before each layout test.
+These tests use synthetic state and do not start the audio engine.
+The release workflow runs the JVM tests, including these UI tests.
+
+There are no device-only automated tests at present. Future instrumentation
+tests must state why they need a device. Run those tests with
+`gradle connectedDebugAndroidTest` and a connected device or emulator.
+This command does not replace the real-device audio checks below.
 
 For local Android lint, use `gradle lintDebug`. These task names can also be
 qualified with `:app:`, for example `gradle :app:testDebugUnitTest`.
@@ -160,7 +163,6 @@ Follow the [task rules] for issue moves, checks and merges. Follow the
 [agent guide] for writing rules and required reading.
 
 [app/src/test/]: ../app/src/test/
-[app/src/androidTest/]: ../app/src/androidTest/
 [ViewModel tests]: ../app/src/test/java/fi/kaihola/syncop/SyncopViewModelTest.kt
 [device testing guide]: device-testing.md
 [Android version rules]: https://developer.android.com/studio/publish/versioning
@@ -178,7 +180,7 @@ Follow the [task rules] for issue moves, checks and merges. Follow the
 [release workflow]: ../.github/workflows/release.yml
 [build verification issue]: tasks/13-check-every-push-without-release-secrets-and-pin-one-gradle-version.md
 [gradle.properties]: ../gradle.properties
-[calibration state test]: ../app/src/androidTest/java/fi/kaihola/syncop/CalibrationLifecycleTest.kt
+[Compose UI tests]: ../app/src/test/java/fi/kaihola/syncop/ui/SyncopAppTest.kt
 [attack detector]: ../app/src/main/java/fi/kaihola/syncop/audio/OnsetDetector.kt
 [click synthesis]: ../app/src/main/java/fi/kaihola/syncop/audio/ClickSynth.kt
 [calibration]: ../app/src/main/java/fi/kaihola/syncop/audio/Calibration.kt
