@@ -83,6 +83,9 @@ fun SyncopApp(vm: SyncopViewModel, onRequestPermission: () -> Unit, onExport: ()
         }
     }
     val controls: @Composable () -> Unit = {
+        vm.storageMessage?.let { message ->
+            TextButton(vm::dismissStorageMessage) { Text(message) }
+        }
         TempoControl(vm.tempo, vm::changeTempo, Modifier.fillMaxWidth().padding(horizontal = 16.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
             ClickDensityControl(vm.clickDensity, vm.transport == Transport.STOPPED, vm::changeClickDensity)

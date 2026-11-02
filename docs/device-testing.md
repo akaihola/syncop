@@ -57,31 +57,46 @@ adb install app/build/outputs/apk/debug/app-debug.apk
 adb shell pm grant fi.kaihola.syncop android.permission.RECORD_AUDIO
 ```
 
-After recording stops, the app saves the session in the background. It gives
-no completion signal. Keep the app open and stopped. Do not Erase, start
-another recording or stop the app process while you wait or copy files.
+After recording stops, wait for "Recording saved" on the screen. If the app
+shows an error, keep the recording and report the error. Do not Erase, start
+another recording or stop the app process while you copy files.
 
-Check that both files exist and that their sizes and modification times stop
-changing before you copy them. A fixed wait is not proof of completion. These
-checks reduce the risk of an incomplete copy but do not guarantee a matching
-file pair: the app writes PCM first and JSON second, without an atomic save.
-After copying, check that JSON is valid, that the PCM size matches the expected
-recording duration (96 000 bytes per second), and that click and attack frames
-are within the recording. Copy again if the files are incomplete or out of date.
-Do not use an uncertain copy as timing evidence.
+The manifest selects one complete audio and metadata pair. Copy the manifest
+first, then copy the two files it names. The following commands run in Bash
+on the computer connected to the disposable debug installation:
 
-Copy the files from the debug installation:
-
+```bash
+adb exec-out run-as fi.kaihola.syncop cat files/session-manifest.json > run1-manifest.json
+generation=$(python3 -c 'import json,re; g=json.load(open("run1-manifest.json"))["current"]; assert re.fullmatch(r"session-[0-9a-f-]{36}",g); print(g)') || exit 1
+adb exec-out run-as fi.kaihola.syncop cat "files/$generation.pcm" > run1.pcm
+adb exec-out run-as fi.kaihola.syncop cat "files/$generation.json" > run1.json
+python3 - <<'CHECK'
+import json
+from pathlib import Path
+meta = json.loads(Path("run1.json").read_text())
+frames = meta["frames"]
+assert Path("run1.pcm").stat().st_size == frames * 2
+assert meta.get("sampleRate", 48000) == 48000
+assert meta.get("channels", 1) == 1 and meta.get("bitsPerSample", 16) == 16
+clicks = meta["clicks"]
+assert all(0 <= f < frames for f in clicks)
+assert all(a < b for a, b in zip(clicks, clicks[1:]))
+assert all(0 <= frame < frames for frame, deviation in meta["onsets"])
+print("Complete PCM16 mono 48 kHz pair; click and attack frames are in range")
+CHECK
 ```
-adb exec-out run-as fi.kaihola.syncop cat files/session.pcm > run1.pcm
-adb shell run-as fi.kaihola.syncop cat files/session.json > run1.json
-```
 
-`session.pcm` is the aligned input (16-bit mono, 48 kHz). `session.json`
-holds the click frames. Measure where the click bleed sits relative to each
-click with [tools/bleed_offsets.py]:
+If a command fails, do not use the copy as timing evidence. Copy again after
+a successful save. An empty manifest means that Erase was published. Before
+the first new-format save, an old installation can still have only the
+legacy `session.pcm` and `session.json` files. Keep those files if needed;
+make a new recording in the disposable installation to test the new format.
 
-```
+`run1.pcm` is the aligned input (16-bit mono, 48 kHz). `run1.json` holds the
+click frames. Measure where the click bleed sits relative to each click with
+[tools/bleed_offsets.py]:
+
+```sh
 uv run --with numpy --with scipy tools/bleed_offsets.py run1.pcm run1.json
 ```
 

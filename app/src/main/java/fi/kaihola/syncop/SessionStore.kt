@@ -9,6 +9,12 @@ import fi.kaihola.syncop.model.Session
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.io.FileOutputStream
+import java.nio.channels.FileChannel
+import java.nio.file.StandardOpenOption
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.util.UUID
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -20,56 +26,161 @@ private data class Meta(
     val latencyMs: Int,
     val density: ClickDensity = ClickDensity.QUARTER,
     val measurementGrid: MeasurementGrid = MeasurementGrid.QUARTER,
+    val frames: Int? = null,
+    val sampleRate: Int = SAMPLE_RATE,
+    val channels: Int = 1,
+    val bitsPerSample: Int = 16,
 )
 
-/** Saves and restores the session in the app's private storage and exports it as WAV. */
+@Serializable
+private data class Manifest(val current: String? = null, val previous: String? = null)
+
+/** Saves and restores the session in private storage and exports it as WAV. */
 class SessionStore private constructor(private val directory: File, private val cacheDirectory: File) {
     constructor(context: Context) : this(context.filesDir, context.cacheDir)
     internal constructor(directory: File) : this(directory, directory)
 
+    private val stateLock = Any()
+    private val writeLock = Any()
     private var saveVersion = 0L
-    private val pcmFile get() = File(directory, "session.pcm")
-    private val metaFile get() = File(directory, "session.json")
+    private var eraseVersion = 0L
+    private var erasedVersion = 0L
+    // Tests can stop or fail a write at each durable file boundary.
+    internal var afterWrite: (String) -> Unit = {}
+    private val manifestFile get() = File(directory, "session-manifest.json")
 
-    fun save(session: Session, tempo: Int, latencyMs: Int, density: ClickDensity, measurementGrid: MeasurementGrid) {
-        prepareSave(session, tempo, latencyMs, density, measurementGrid).invoke()
-    }
+    private fun nextVersion(): Long = synchronized(stateLock) { ++saveVersion }
+    private fun isCurrent(version: Long): Boolean = synchronized(stateLock) { version == saveVersion }
 
-    /** Snapshot a stopped session before the caller starts a background write. */
-    @Synchronized
-    internal fun prepareSave(session: Session, tempo: Int, latencyMs: Int, density: ClickDensity, measurementGrid: MeasurementGrid): () -> Unit {
-        val version = ++saveVersion
+    /** Copy the stopped session. No file write holds the caller's lock. */
+    internal fun prepareSave(session: Session, tempo: Int, latencyMs: Int, density: ClickDensity, measurementGrid: MeasurementGrid): () -> Boolean {
+        val version = nextVersion()
         val pcm = session.pcmCopy()
-        val meta = Meta(session.clicks.toList(), session.onsets.map { it.frame to it.deviationMs }, tempo, latencyMs, density, measurementGrid)
-        return {
-            synchronized(this) {
-                if (version == saveVersion) {
-                    val bytes = ByteBuffer.allocate(pcm.size * 2).order(ByteOrder.LITTLE_ENDIAN)
-                    bytes.asShortBuffer().put(pcm)
-                    pcmFile.writeBytes(bytes.array())
-                    metaFile.writeText(Json.encodeToString(Meta.serializer(), meta))
-                }
+        // Output can queue a final click after the last captured input frame.
+        val clicks = session.clicks.filter { it < pcm.size.toLong() }
+        val meta = Meta(clicks, session.onsets.map { it.frame to it.deviationMs }, tempo, latencyMs, density, measurementGrid, pcm.size)
+        return write@{
+            synchronized(writeLock) {
+                if (!isCurrent(version)) return@write false
+                if (!applyPendingErase()) return@write false
+                val generation = "session-" + UUID.randomUUID().toString()
+                val bytes = ByteBuffer.allocate(pcm.size * 2).order(ByteOrder.LITTLE_ENDIAN)
+                bytes.asShortBuffer().put(pcm)
+                writeFile(File(directory, "$generation.pcm"), bytes.array())
+                afterWrite("pcm")
+                writeFile(File(directory, "$generation.json"), Json.encodeToString(Meta.serializer(), meta).toByteArray())
+                afterWrite("metadata")
+                readGeneration(generation) // Verify the pair before publication.
+                val previous = validCurrentGeneration()
+                val published = publish(Manifest(generation, previous), version)
+                if (published) cleanup(setOfNotNull(generation, previous))
+                published
             }
         }
     }
 
-    /** Returns (tempo, latencyMs, density) if a session was restored. */
-    fun load(session: Session): Quadruple<Int, Int, ClickDensity, MeasurementGrid>? {
-        if (!pcmFile.exists() || !metaFile.exists()) return null
-        return runCatching {
-            val bytes = pcmFile.readBytes()
-            val pcm = ShortArray(bytes.size / 2)
-            ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(pcm)
-            val meta = Json.decodeFromString(Meta.serializer(), metaFile.readText())
-            session.load(pcm, meta.clicks, meta.onsets.map { Onset(it.first, it.second) })
-            Quadruple(meta.tempo, meta.latencyMs, meta.density, meta.measurementGrid)
-        }.getOrNull()
+    private fun writeFile(file: File, bytes: ByteArray) {
+        FileOutputStream(file).use { stream -> stream.write(bytes); stream.fd.sync() }
     }
 
-    @Synchronized
-    fun delete() {
-        saveVersion++
-        pcmFile.delete(); metaFile.delete()
+    private fun readManifest(): Manifest = Json.decodeFromString(Manifest.serializer(), manifestFile.readText())
+
+    private fun validCurrentGeneration(): String? {
+        if (!manifestFile.exists()) return null
+        val manifest = readManifest()
+        return listOfNotNull(manifest.current, manifest.previous).firstOrNull {
+            runCatching { readGeneration(it) }.isSuccess
+        }
+    }
+
+    private fun publish(manifest: Manifest, version: Long, erase: Boolean = false): Boolean {
+        val temp = File(directory, "manifest-" + UUID.randomUUID() + ".tmp")
+        try {
+            writeFile(temp, Json.encodeToString(Manifest.serializer(), manifest).toByteArray())
+            afterWrite("manifest")
+            // Only the rename shares a lock with prepareSave and prepareDelete.
+            val published = synchronized(stateLock) {
+                if (if (erase) version != eraseVersion else version != saveVersion) false else {
+                    Files.move(temp.toPath(), manifestFile.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+                    true
+                }
+            }
+            if (published) FileChannel.open(directory.toPath(), StandardOpenOption.READ).use { it.force(true) }
+            return published
+        } finally {
+            if (temp.exists()) check(temp.delete()) { "Cannot remove temporary manifest" }
+        }
+    }
+
+    private fun readGeneration(generation: String?): Pair<ShortArray, Meta> {
+        require(generation == null || Regex("session-[0-9a-f-]{36}").matches(generation)) { "Invalid generation name" }
+        val stem = generation ?: "session"
+        val meta = Json.decodeFromString(Meta.serializer(), File(directory, "$stem.json").readText())
+        val file = File(directory, "$stem.pcm")
+        val size = file.length()
+        require(size % 2 == 0L && size <= Int.MAX_VALUE && file.isFile) { "Invalid PCM length" }
+        require(meta.sampleRate == SAMPLE_RATE && meta.channels == 1 && meta.bitsPerSample == 16) { "Unsupported sample format" }
+        require((generation == null && meta.frames == null) || meta.frames?.toLong()?.times(2) == size) { "PCM length does not match metadata" }
+        val frames = size / 2
+        require(meta.tempo in 1..300 && meta.latencyMs in -100..300) { "Invalid session settings" }
+        require(meta.clicks.all { it in 0 until frames } && meta.clicks.zipWithNext().all { (a, b) -> a < b }) { "Invalid click order or range" }
+        require(meta.onsets.all { it.first in 0 until frames && (it.second == null || it.second!!.isFinite()) }) { "Invalid attack marker" }
+        val bytes = file.readBytes()
+        require(bytes.size.toLong() == size) { "PCM changed during load" }
+        val pcm = ShortArray(bytes.size / 2)
+        ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(pcm)
+        return pcm to meta
+    }
+
+    /** Report damaged data and try the previous complete pair without changing disk. */
+    fun load(session: Session, onError: (Exception) -> Unit = { throw it }): Quadruple<Int, Int, ClickDensity, MeasurementGrid>? {
+        synchronized(writeLock) {
+            val candidates = if (manifestFile.exists()) {
+                val manifest = try { readManifest() } catch (error: Exception) { onError(error); return null }
+                if (manifest.current == null) return null // A published erase blocks legacy recovery.
+                listOfNotNull(manifest.current, manifest.previous)
+            } else {
+                if (!File(directory, "session.pcm").exists() && !File(directory, "session.json").exists()) return null
+                listOf(null)
+            }
+            for (generation in candidates) {
+                val data = try { readGeneration(generation) } catch (error: Exception) { onError(error); continue }
+                val (pcm, meta) = data
+                session.load(pcm, meta.clicks, meta.onsets.map { Onset(it.first, it.second) })
+                return Quadruple(meta.tempo, meta.latencyMs, meta.density, meta.measurementGrid)
+            }
+            return null
+        }
+    }
+
+    /** Invalidate queued writes now; publish the erase on a worker. */
+    internal fun prepareDelete(): () -> Boolean {
+        synchronized(stateLock) { eraseVersion = ++saveVersion }
+        return {
+            synchronized(writeLock) { applyPendingErase() }
+        }
+    }
+
+    private fun applyPendingErase(): Boolean {
+        val version = synchronized(stateLock) { eraseVersion }
+        if (version <= erasedVersion) return true
+        if (!publish(Manifest(), version, erase = true)) return false
+        cleanup(emptySet())
+        erasedVersion = version
+        return true
+    }
+
+    fun delete() { prepareDelete().invoke() }
+
+    private fun cleanup(keep: Set<String>) {
+        val files = checkNotNull(directory.listFiles()) { "Cannot list saved sessions" }
+        for (file in files) {
+            val stem = file.name.substringBeforeLast('.')
+            if ((file.name == "session.pcm" || file.name == "session.json" ||
+                    Regex("session-[0-9a-f-]{36}\\.(pcm|json)").matches(file.name)) && stem !in keep) {
+                check(file.delete()) { "Cannot delete ${file.name}" }
+            }
+        }
     }
 
     /** Write a 16-bit mono WAV into the export cache dir and return the file. */

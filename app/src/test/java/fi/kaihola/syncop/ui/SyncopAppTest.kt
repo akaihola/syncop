@@ -192,7 +192,7 @@ class SyncopAppTest {
     }
 
     @Test fun savedSelectionsAreRestored() {
-        SessionStore(app).save(Session(), 90, 0, ClickDensity.HALF, MeasurementGrid.EIGHTH)
+        SessionStore(app).prepareSave(Session(), 90, 0, ClickDensity.HALF, MeasurementGrid.EIGHTH).invoke()
         val vm = model()
         screen(vm)
         compose.onNodeWithText("Clicks: 1/2").assertIsDisplayed()

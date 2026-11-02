@@ -16,13 +16,14 @@ import fi.kaihola.syncop.model.MeasurementGrid
 import fi.kaihola.syncop.model.Session
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 enum class Transport { STOPPED, RECORDING, PLAYING }
 
-class SyncopViewModel(app: Application) : AndroidViewModel(app) {
+class SyncopViewModel internal constructor(app: Application, private val store: SessionStore) : AndroidViewModel(app) {
+    constructor(app: Application) : this(app, SessionStore(app))
     val session = Session()
-    private val store = SessionStore(app)
     /** The auto latency is a property of the device, so it outlives the session and erase. */
     private val prefs = app.getSharedPreferences("syncop", android.content.Context.MODE_PRIVATE)
 
@@ -39,9 +40,23 @@ class SyncopViewModel(app: Application) : AndroidViewModel(app) {
     /** Bumped whenever the session content changes so the timeline redraws. */
     var revision by mutableIntStateOf(0)
         private set
-    var clicksOnPlayback by mutableStateOf(false)
+    var storageMessage by mutableStateOf<String?>(null)
+        private set
+    private var playbackClicks by mutableStateOf(false)
+    var clicksOnPlayback: Boolean
+        get() = playbackClicks
+        set(value) {
+            playbackClicks = value
+            prefs.edit().putBoolean("clicks_on_playback", value).apply()
+        }
     /** Manual latency offset in ms, added to the auto estimate. */
-    var manualLatencyMs by mutableIntStateOf(0)
+    private var manualOffset by mutableIntStateOf(0)
+    var manualLatencyMs: Int
+        get() = manualOffset
+        set(value) {
+            manualOffset = value.coerceIn(-100, 300)
+            prefs.edit().putInt("manual_latency_ms", manualOffset).apply()
+        }
     var autoLatencyMs by mutableStateOf<Float?>(null)
         private set
     var hasPermission by mutableStateOf(false)
@@ -75,25 +90,46 @@ class SyncopViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     init {
-        store.load(session)?.let { (t, l, d, g) ->
-            tempo = t.coerceIn(MIN_TEMPO, MAX_TEMPO)
-            manualLatencyMs = l
+        val restored = store.load(session) { storageMessage = "Cannot load saved recording: ${it.message}" }
+        restored?.let { (t, l, d, g) ->
+            tempo = t
+            manualOffset = l
             clickDensity = d
             measurementGrid = g
         }
+        // Preferences take priority over settings from a legacy recording.
+        tempo = prefs.getInt("tempo", tempo).coerceIn(MIN_TEMPO, MAX_TEMPO)
+        manualOffset = prefs.getInt("manual_latency_ms", manualOffset).coerceIn(-100, 300)
+        clickDensity = ClickDensity.entries.firstOrNull { it.name == prefs.getString("density", clickDensity.name) } ?: clickDensity
+        measurementGrid = MeasurementGrid.entries.firstOrNull { it.name == prefs.getString("grid", measurementGrid.name) } ?: measurementGrid
+        playbackClicks = prefs.getBoolean("clicks_on_playback", false)
+        if (restored != null && (measurementGrid != restored.fourth || clickDensity != restored.third)) {
+            session.updateOnsetDeviations(measurementGrid, clickDensity)
+        }
+        if (restored != null && storageMessage != null) storageMessage += " Previous recording restored."
+        saveSettings()
         if (prefs.contains(AUTO_LATENCY_KEY)) autoLatencyMs = prefs.getFloat(AUTO_LATENCY_KEY, 0f)
         playhead = session.length
     }
 
+    private fun saveSettings() {
+        prefs.edit().putInt("tempo", tempo).putInt("manual_latency_ms", manualLatencyMs)
+            .putString("density", clickDensity.name).putString("grid", measurementGrid.name)
+            .putBoolean("clicks_on_playback", clicksOnPlayback).apply()
+    }
+
+    fun dismissStorageMessage() { storageMessage = null }
+
     private fun bump() { revision++ }
 
-    fun changeTempo(bpm: Int) { tempo = bpm.coerceIn(MIN_TEMPO, MAX_TEMPO) }
+    fun changeTempo(bpm: Int) { tempo = bpm.coerceIn(MIN_TEMPO, MAX_TEMPO); saveSettings() }
     fun changeClickDensity(density: ClickDensity) {
-        if (transport == Transport.STOPPED) clickDensity = density
+        if (transport == Transport.STOPPED) { clickDensity = density; saveSettings() }
     }
     fun changeMeasurementGrid(grid: MeasurementGrid) {
         if (transport == Transport.STOPPED) {
             measurementGrid = grid
+            saveSettings()
             synchronized(session) { session.updateOnsetDeviations(grid, clickDensity) }
             bump()
         }
@@ -144,15 +180,28 @@ class SyncopViewModel(app: Application) : AndroidViewModel(app) {
         stop()
         synchronized(session) { session.clear() }
         playhead = 0
-        store.delete()
+        runStorage("Erasing recording…", "Recording erased", "Cannot erase recording", store.prepareDelete())
         bump()
     }
 
     fun exportWav(): File = store.exportWav(session)
 
-    private fun persist() {
+    internal fun persist() {
         val save = store.prepareSave(session, tempo, manualLatencyMs, clickDensity, measurementGrid)
-        viewModelScope.launch(Dispatchers.IO) { save() }
+        runStorage("Saving recording…", "Recording saved", "Cannot save recording", save)
+    }
+
+    private var storageOperation = 0L
+
+    private fun runStorage(pending: String, success: String, failure: String, operation: () -> Boolean) {
+        val version = ++storageOperation
+        storageMessage = pending
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) { runCatching { operation() } }
+            if (version == storageOperation) {
+                storageMessage = result.fold({ if (it) success else null }, { "$failure: ${it.message}" })
+            }
+        }
     }
 
     override fun onCleared() { stop() }

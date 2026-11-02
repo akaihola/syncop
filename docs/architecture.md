@@ -198,22 +198,49 @@ previous estimate, because their lag includes an unknown startup offset.
 
 ## Persistence and export
 
-`SessionStore` writes `session.pcm` (raw little endian PCM16) and
-`session.json` (clicks, onsets, tempo, manual latency, click density and grid) in `filesDir` when
-recording stops. The stopped session is copied before the background save starts.
-The app gives no save completion signal. Stop does not mean that the files are
-ready to read; see the [raw recording procedure].
-Each prepared save has a version. A newer save or Erase invalidates older queued
-saves. Writes and deletion share a lock, so Erase waits for an active write and
-then deletes both files. This can delay Erase while a large write finishes.
+`SessionStore` copies the stopped session before it starts a background save.
+Each save writes a new `session-<UUID>.pcm` and `session-<UUID>.json` pair in
+`filesDir`. These files are not selected for loading until both are complete.
+The audio is raw little endian PCM16, mono, at 48 kHz. Metadata includes the
+frame count, sample format, clicks, attacks and the recording's control values.
+Clicks queued by the output buffer beyond the captured audio are excluded from
+the saved copy.
+The writer flushes each file to disk and reads the pair back for validation.
+It then atomically renames a prepared `session-manifest.json` file to select
+that pair. The manifest names the current and previous valid generations.
+The writer syncs the directory before it removes older files.
 
-Tempo, manual offset, density and grid are saved only when a recording stops.
-Changes made while stopped are not saved until another recording stops.
-The playback-click toggle is not saved and defaults to off in a new ViewModel.
-Erase deletes the session files but keeps the current controls in memory.
-After Erase and a new launch, session settings return to their defaults.
-The two session files are not an atomic save, and load does not validate their
-frame ranges. See the [session storage issue].
+Load checks the byte count, sample format, tempo, offset, click order, click
+range and attack range before it changes `Session`. A damaged current pair
+produces a visible error and load tries the previous pair. Load does not
+remove damaged files or the last valid pair. A damaged manifest produces an
+error; the app does not guess which unselected generation is complete.
+The old `session.pcm` and `session.json` pair is read when no manifest exists.
+It stays on disk until a new pair has passed validation and publication.
+Legacy files have no frame count, so load can check only whole PCM16 samples
+and marker ranges, not an exact expected audio length.
+
+A newer prepared save invalidates older saves. Erase invalidates queued saves
+at once. Its worker publishes an empty manifest before it deletes the audio
+and metadata. That empty manifest prevents old audio from loading after an
+interrupted deletion. A later save must finish a pending erase first. File
+writes and deletion share a worker lock. The main thread shares only the
+short version check and atomic rename, so Stop and Erase do not wait for
+whole file writes. Copying the stopped recording still takes time in
+proportion to its length.
+
+The screen shows saving, saved, erasing and erased messages, or an error.
+Tap the message to dismiss it. Wait for "Recording saved" before copying raw
+files; see the [raw recording procedure]. A save error keeps the earlier
+published pair. A cleanup error can occur after publication and is also
+reported; the published recording remains selected.
+
+Tempo, manual offset, click density, measurement grid and playback clicks
+are saved to the `syncop` shared preferences when they change. The app uses
+Android's asynchronous preference writer. These controls survive Erase and
+restart without another recording. Existing recording settings supply the
+initial values when no preference exists. Later preference values take
+priority over recording metadata. The playback-click default remains off.
 
 The auto latency estimate is a property
 of the device, not the session: it is kept in the `syncop` shared preferences
