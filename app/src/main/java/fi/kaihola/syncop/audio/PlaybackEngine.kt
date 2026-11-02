@@ -1,12 +1,7 @@
 package fi.kaihola.syncop.audio
 
-import android.media.AudioAttributes
-import android.media.AudioFormat
-import android.media.AudioTrack
 import fi.kaihola.syncop.model.SAMPLE_RATE
 import fi.kaihola.syncop.model.Session
-import java.util.concurrent.atomic.AtomicBoolean
-import kotlin.math.max
 
 /** Streams the session from a start frame, optionally mixing the clicks back in. */
 class PlaybackEngine(
@@ -14,49 +9,56 @@ class PlaybackEngine(
     private val withClicks: () -> Boolean,
     private val onProgress: (Long) -> Unit,
     private val onFinished: () -> Unit,
+    onState: (RunStatus) -> Unit = {},
+    private val outputFactory: () -> AudioOutput = { AndroidAudio.output(false) },
 ) {
-    private val running = AtomicBoolean(false)
-    private var thread: Thread? = null
-    val isRunning get() = running.get()
+    private val run = AudioRun(onState)
+    val isRunning get() = run.busy
 
-    fun start(fromFrame: Long) {
-        if (!running.compareAndSet(false, true)) return
-        thread = Thread({ loop(fromFrame.coerceIn(0, session.length)) }, "syncop-play").also { it.start() }
-    }
-
-    fun stop() {
-        if (!running.compareAndSet(true, false)) return
-        thread?.join(); thread = null
-    }
+    fun start(fromFrame: Long) = run.start { loop(fromFrame.coerceIn(0, session.length)) }
+    fun stop() = run.stop()
 
     private fun loop(fromFrame: Long) {
-        val bufFrames = max(AudioTrack.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT) / 2, SAMPLE_RATE / 10)
-        val track = AudioTrack.Builder()
-            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-            .setAudioFormat(AudioFormat.Builder().setSampleRate(SAMPLE_RATE).setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
-            .setBufferSizeInBytes(bufFrames * 4)
-            .build()
-        val chunk = ShortArray(SAMPLE_RATE / 50) // 20 ms
-        var frame = fromFrame
-        track.play()
+        var output: AudioOutput? = null
         var finished = false
-        while (running.get()) {
-            if (frame >= session.length) { finished = true; break }
-            session.read(frame, chunk, chunk.size)
-            if (withClicks()) mixClicks(chunk, frame)
-            track.write(chunk, 0, chunk.size)
-            frame += chunk.size
-            // Report the frame actually being heard, compensating for the track buffer.
-            val heard = fromFrame + track.playbackHeadPosition.toLong()
-            onProgress(heard.coerceIn(fromFrame, frame))
+        try {
+            output = outputFactory()
+            if (!run.active) return
+            output.start()
+            run.started()
+            val progress = StreamProgress()
+            val chunk = ShortArray(SAMPLE_RATE / 50)
+            var frame = fromFrame
+            while (run.active && frame < session.length) {
+                val count = minOf(chunk.size.toLong(), session.length - frame).toInt()
+                session.read(frame, chunk, count)
+                if (withClicks()) mixClicks(chunk, frame)
+                var offset = 0
+                while (run.active && offset < count) {
+                    val written = output.write(chunk, offset, count - offset)
+                    progress.update(written, count - offset, "Speaker write")
+                    offset += written
+                    onProgress((fromFrame + output.head).coerceIn(fromFrame, frame + offset))
+                    if (written == 0) run.pause()
+                }
+                frame += offset
+            }
+            // Drain only accepted frames. Cancellation also ends this wait.
+            val drain = StreamProgress()
+            var previousHead = output.head
+            while (run.active && fromFrame + output.head < frame) {
+                val head = output.head
+                drain.update(if (head > previousHead) 1 else 0, 1, "Speaker playback")
+                previousHead = head
+                onProgress((fromFrame + head).coerceIn(fromFrame, frame))
+                run.pause()
+            }
+            finished = run.active && frame == session.length
+            if (finished) onProgress(frame)
+        } finally {
+            run.stop()
+            output?.let { run.close(it::stop, it::release) }
         }
-        if (finished) {
-            // Let the tail drain before stopping.
-            val remaining = frame - fromFrame - track.playbackHeadPosition
-            Thread.sleep((remaining * 1000 / SAMPLE_RATE).coerceIn(0L, 500L))
-        }
-        track.stop(); track.release()
-        running.set(false)
         if (finished) onFinished()
     }
 

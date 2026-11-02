@@ -51,6 +51,47 @@ package `fi.kaihola.syncop`. Tests and build commands are in the
 | [ui/SyncopApp.kt] | Screen layout, transport buttons, erase and settings dialogs |
 | [MainActivity.kt] | Permission request, edge to edge, WAV share intent |
 
+## Audio run states and failures
+
+Each recording or playback run has one worker. That worker owns the audio
+streams from construction through release. Recording pumps microphone input
+and click output on the same worker. The small input and output adapters use
+Android's nonblocking calls. Zero means that no frames are available now.
+The worker waits for 2 ms when neither stream makes progress. Stop sets a
+cancellation flag and wakes this wait. It does not join a thread on the main
+thread.
+
+A run reports `STARTING`, then `RUNNING` after all streams start. It reports
+`STOPPING` before cleanup, then exactly one terminal state: `STOPPED` or
+`ERROR`. A construction, start, read, write or cleanup exception produces
+`ERROR`. A negative read or write also produces `ERROR`. A stream that makes
+no progress for 2 seconds produces an error instead of waiting forever.
+This timeout also applies to the playback drain. Stop does not drain queued
+output. Natural playback waits for the accepted audio to reach the playback
+head. Android construction and cleanup calls stay on the worker; a driver
+that blocks one of these calls can delay cleanup, but cannot block the UI.
+
+Short writes keep the unwritten part of the same chunk. Only accepted frames
+advance the output position. Click markers are added only when their start
+frame is accepted. The next chunk completes the previous click tail before
+it mixes new clicks. A tempo change cannot change that existing tail.
+
+Cleanup uses `finally` to stop and release each constructed stream, including
+when the other stream fails. A failed stop does not prevent release. Once
+recording cleanup ends, click frames after the captured session length are
+removed and the list is sorted. A resumed recording therefore starts with a
+valid click list. Input held for startup alignment is kept with the fallback
+latency correction when a short run stops before alignment is ready.
+
+The ViewModel changes the visible transport from run callbacks on the main
+thread. It shows starting and stopping while a run changes state. A switch
+between playback and recording waits for the old run's terminal callback;
+the last requested mode wins. Stop cancels a queued switch. Erase also waits
+for cleanup before it clears the session. A recording is saved after cleanup,
+including after an audio error. The screen shows the audio error separately
+from storage messages. A new start clears the audio error. A failed run leaves
+the transport stopped so the user can try again.
+
 ## Time model
 
 All positions are **frames at 48 kHz on the output clock**. One second is
@@ -59,14 +100,15 @@ All positions are **frames at 48 kHz on the output clock**. One second is
 1. When recording starts, both audio streams start at the current session
    length. The first click comes one click interval later. `AudioRecord` and `AudioTrack`
    do not start at the same instant, and the difference changes on each run.
-2. The output thread writes 10 ms chunks. It counts frames as it writes. When
+2. The recording worker writes 10 ms chunks. It counts frames as it writes. When
    the frame of the next click falls inside a chunk, it mixes the click into the
-   chunk at that offset and records the frame in `Session.clicks`.
+   chunk at that offset and records the frame in `Session.clicks` after the
+   output accepts that frame.
 3. Tempo is in quarter notes per minute. The click interval is
    `60 * 48000 * 4 / tempo / clickDensity.denominator` frames, rounded to the
    nearest frame. The tempo is read at each click, so a tempo change applies
    from the next click.
-4. The input thread holds the microphone frames until both streams report an
+4. The recording worker holds the microphone frames until both streams report an
    `AudioTimestamp` with advancing output positions, or for 500 ms of captured
    audio. From the two timestamps it computes
    how many input frames were captured before the first output frame was presented

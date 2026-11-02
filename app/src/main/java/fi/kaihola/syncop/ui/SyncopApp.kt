@@ -83,6 +83,7 @@ fun SyncopApp(vm: SyncopViewModel, onRequestPermission: () -> Unit, onExport: ()
         }
     }
     val controls: @Composable () -> Unit = {
+        vm.audioMessage?.let { message -> Text(message, color = RecordRed) }
         vm.storageMessage?.let { message ->
             TextButton(vm::dismissStorageMessage) { Text(message) }
         }
@@ -171,6 +172,8 @@ private fun StatusLine(vm: SyncopViewModel, modifier: Modifier) {
     val text = when (vm.transport) {
         Transport.RECORDING -> "● REC  %d:%04.1f".format((secs / 60).toInt(), secs % 60)
         Transport.PLAYING -> "▶  %d:%04.1f".format((secs / 60).toInt(), secs % 60)
+        Transport.STARTING -> "Starting audio…"
+        Transport.STOPPING -> "Stopping audio…"
         Transport.STOPPED -> "%d:%04.1f".format((secs / 60).toInt(), secs % 60)
     }
     Text(text, modifier, color = if (vm.transport == Transport.RECORDING) RecordRed else Fog, fontSize = 14.sp, letterSpacing = 1.sp)

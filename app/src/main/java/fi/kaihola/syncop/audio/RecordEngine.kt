@@ -1,28 +1,10 @@
 package fi.kaihola.syncop.audio
 
-import android.annotation.SuppressLint
-import android.media.AudioAttributes
-import android.media.AudioFormat
-import android.media.AudioRecord
-import android.media.AudioTimestamp
-import android.media.AudioTrack
-import android.media.MediaRecorder
 import fi.kaihola.syncop.model.SAMPLE_RATE
 import fi.kaihola.syncop.model.ClickDensity
 import fi.kaihola.syncop.model.Session
-import java.util.concurrent.atomic.AtomicBoolean
-import kotlin.math.max
 
-/**
- * Runs the metronome output and microphone input together.
- *
- * Both streams start at the session frame the recording is resumed from. Output frames are
- * counted as they are written; clicks are embedded at beat frames derived from [tempoBpm]
- * (read live, so tempo changes take effect at the next beat). The input is aligned to the
- * output with one [AudioTimestamp] from each stream, then shifted back by [latencyFrames], so
- * an attack heard exactly on a click lands on the click's frame. The total applied
- * correction is the base of the next estimate, including the manual offset.
- */
+/** One worker pumps nonblocking microphone input and metronome output. */
 class RecordEngine(
     private val session: Session,
     private val tempoBpm: () -> Int,
@@ -32,144 +14,136 @@ class RecordEngine(
     private val onOnset: (Long) -> Unit,
     private val onBleed: (Long) -> Unit,
     private val onProgress: (Long) -> Unit,
+    onState: (RunStatus) -> Unit = {},
+    private val inputFactory: () -> AudioInput = { AndroidAudio.input() },
+    private val outputFactory: () -> AudioOutput = { AndroidAudio.output(true) },
 ) {
-    private val running = AtomicBoolean(false)
-    private var outThread: Thread? = null
-    private var inThread: Thread? = null
+    private val run = AudioRun(onState)
     private val detector = OnsetDetector()
     private val calibration = RecordingCalibration()
     private var timestampAligned = false
-    private var appliedLatencyFrames = 0L
-    private var densityForRun = ClickDensity.WHOLE
-    /** The output track, published so the input thread can read its timestamp. */
-    @Volatile private var track: AudioTrack? = null
-
     val calibrationMs: Float? get() = calibration.estimateMs
+    val isRunning get() = run.busy
 
-    val isRunning get() = running.get()
+    fun start() = run.start { loop() }
+    fun stop() = run.stop()
 
-    @SuppressLint("MissingPermission")
-    fun start() {
-        if (!running.compareAndSet(false, true)) return
-        val startFrame = session.length
-        detector.reset(startFrame)
-        appliedLatencyFrames = latencyFrames()
-        calibration.reset(appliedLatencyFrames)
-        timestampAligned = false
-        densityForRun = clickDensity()
-        outThread = Thread({ outputLoop(startFrame) }, "syncop-out").also { it.priority = Thread.MAX_PRIORITY; it.start() }
-        inThread = Thread({ inputLoop(startFrame) }, "syncop-in").also { it.priority = Thread.MAX_PRIORITY; it.start() }
-    }
+    private fun loop() {
+        var output: AudioOutput? = null
+        var record: AudioInput? = null
+        try {
+            Thread.currentThread().priority = Thread.MAX_PRIORITY
+            val start = session.length
+            detector.reset(start)
+            val latency = latencyFrames()
+            calibration.reset(latency)
+            timestampAligned = false
+            val density = clickDensity()
+            val clicks = RecordingClicks(start) { density.framesAt(tempoBpm()) }
+            output = outputFactory()
+            if (!run.active) return
+            record = inputFactory()
+            if (!run.active) return
+            output.start()
+            if (!run.active) return
+            record.start()
+            run.started()
+            val inputChunk = ShortArray(SAMPLE_RATE / 100)
+            val outputChunk = ShortArray(SAMPLE_RATE / 100)
+            val readProgress = StreamProgress()
+            val writeProgress = StreamProgress()
+            val alignment = StartupAlignment()
+            val held = ArrayList<ShortArray>()
+            var heldFrames = 0
+            var input: AlignedInput? = null
+            var frame = start
+            var offset = outputChunk.size
+            var pending = emptyList<RecordingClick>()
+            while (run.active) {
+                if (offset == outputChunk.size) {
+                    pending = clicks.render(outputChunk, frame)
+                    offset = 0
+                }
+                val written = output.write(outputChunk, offset, outputChunk.size - offset)
+                writeProgress.update(written, outputChunk.size - offset, "Speaker write")
+                val acceptedEnd = frame + offset + written
+                for (click in pending) {
+                    if (click.frame >= frame + offset && click.frame < acceptedEnd) {
+                        calibration.addClick(click.frame, click.previous, click.next)
+                        onClick(click.frame)
+                    }
+                }
+                offset += written
+                if (offset == outputChunk.size) frame += outputChunk.size
 
-    fun stop() {
-        if (!running.compareAndSet(true, false)) return
-        outThread?.join(); inThread?.join()
-        outThread = null; inThread = null
-    }
-
-    private fun outputLoop(startFrame: Long) {
-        val bufFrames = max(AudioTrack.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT) / 2, SAMPLE_RATE / 20)
-        val track = AudioTrack.Builder()
-            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
-            .setAudioFormat(AudioFormat.Builder().setSampleRate(SAMPLE_RATE).setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
-            .setBufferSizeInBytes(bufFrames * 4)
-            .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
-            .build()
-        val chunk = ShortArray(SAMPLE_RATE / 100) // 10 ms
-        var frame = startFrame
-        // First click one beat after resume so the player has a moment to get ready.
-        var nextClick = startFrame + beatFrames()
-        var previousClick: Long? = null
-        track.play()
-        this.track = track
-        while (running.get()) {
-            chunk.fill(0)
-            val end = frame + chunk.size
-            while (nextClick < end) {
-                ClickSynth.mixInto(chunk, (nextClick - frame).toInt())
-                val followingClick = nextClick + beatFrames()
-                calibration.addClick(nextClick, previousClick, followingClick)
-                onClick(nextClick)
-                previousClick = nextClick
-                nextClick = followingClick
+                val count = record.read(inputChunk)
+                readProgress.update(count, inputChunk.size, "Microphone read")
+                if (count > 0) {
+                    if (input == null) {
+                        held.add(inputChunk.copyOf(count))
+                        heldFrames += count
+                        val out = output.timestamp()
+                        val inp = record.timestamp()
+                        val align = if (out != null && inp != null)
+                            alignment.observe(out.nanos, out.frame, inp.nanos, inp.frame) else null
+                        val skip = initialInputSkip(align, heldFrames, latency)
+                        if (skip != null) {
+                            timestampAligned = align != null
+                            input = AlignedInput(start, skip, ::consume)
+                            for (chunk in held) input.feed(chunk, chunk.size)
+                            held.clear()
+                        }
+                    } else input.feed(inputChunk, count)
+                }
+                if (written == 0 && count == 0) run.pause()
             }
-            // A click whose tail overlaps the chunk start is finished here.
-            previousClick?.let { prev ->
-                if (prev in (frame - ClickSynth.template.size)..<frame) ClickSynth.mixInto(chunk, (prev - frame).toInt())
-            }
-            track.write(chunk, 0, chunk.size)
-            frame = end
-        }
-        this.track = null
-        track.stop(); track.release()
-    }
-
-    private fun beatFrames(): Long = densityForRun.framesAt(tempoBpm())
-
-    @SuppressLint("MissingPermission")
-    private fun inputLoop(startFrame: Long) {
-        val minBuf = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
-        val record = AudioRecord.Builder()
-            .setAudioSource(MediaRecorder.AudioSource.UNPROCESSED)
-            .setAudioFormat(AudioFormat.Builder().setSampleRate(SAMPLE_RATE).setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(AudioFormat.CHANNEL_IN_MONO).build())
-            .setBufferSizeInBytes(max(minBuf, SAMPLE_RATE / 5 * 2))
-            .build()
-        val chunk = ShortArray(SAMPLE_RATE / 100)
-        // Input is held back until both streams report a timestamp, or for 500 ms of captured frames.
-        // Then the frames captured before output frame startFrame was presented are dropped,
-        // plus the correction fixed at start so a sound heard on a click lands on the click frame. If the
-        // input started after the output, silence is padded in front instead.
-        val held = ArrayList<ShortArray>()
-        var heldFrames = 0
-        var input: AlignedInput? = null
-        val alignment = StartupAlignment()
-        record.startRecording()
-        while (running.get()) {
-            val n = record.read(chunk, 0, chunk.size)
-            if (n <= 0) continue
+            // A short stopped run still keeps its input, with the fallback correction.
             if (input == null) {
-                held.add(chunk.copyOf(n)); heldFrames += n
-                val align = alignmentFrames(record, alignment)
-                val skip = initialInputSkip(align, heldFrames, appliedLatencyFrames) ?: continue
-                timestampAligned = align != null
-                input = AlignedInput(startFrame, skip, ::consume)
-                for (h in held) input.feed(h, h.size)
-                held.clear()
-                continue
+                val fallback = AlignedInput(start, latency, ::consume)
+                for (chunk in held) fallback.feed(chunk, chunk.size)
             }
-            input.feed(chunk, n)
+        } finally {
+            run.stop()
+            record?.let { run.close(it::stop, it::release) }
+            output?.let { run.close(it::stop, it::release) }
+            synchronized(session) {
+                session.clicks.removeAll { it > session.length }
+                session.clicks.sort()
+            }
         }
-        record.stop(); record.release()
     }
 
-    /** Append aligned input and report its position on the output clock. */
-    private fun consume(samples: ShortArray, n: Int, inputFrame: Long) {
-        session.append(samples, n)
-        feedCalibration(samples, n, inputFrame)
-        detector.feed(samples, n) { f -> onOnset(f) }
-        onProgress(inputFrame + n)
-    }
-
-    /**
-     * Input frames captured before output frame startFrame was presented, or null while either
-     * stream has no timestamp yet. The output timestamp must show an advancing position, because
-     * timestamps during warm-up can be wrong (AudioTrack.getTimestamp documentation).
-     */
-    private fun alignmentFrames(record: AudioRecord, alignment: StartupAlignment): Long? {
-        val t = track ?: return null
-        val out = AudioTimestamp()
-        val inp = AudioTimestamp()
-        if (!t.getTimestamp(out) || out.framePosition <= 0) return null
-        if (record.getTimestamp(inp, AudioTimestamp.TIMEBASE_MONOTONIC) != AudioRecord.SUCCESS) return null
-        return alignment.observe(out.nanoTime, out.framePosition, inp.nanoTime, inp.framePosition)
-    }
-
-    /** Only timestamp-aligned runs can update the device residual estimate. */
-    private fun feedCalibration(data: ShortArray, count: Int, inputFrame: Long) {
-        calibration.feed(data, count, inputFrame, timestampAligned) { bleedFrame ->
-            onBleed(bleedFrame)
-            detector.maskUntil(bleedFrame + ClickSynth.template.size * 3)
+    private fun consume(samples: ShortArray, count: Int, frame: Long) {
+        synchronized(session) {
+            session.append(samples, count)
+            calibration.feed(samples, count, frame, timestampAligned) { bleed ->
+                onBleed(bleed)
+                detector.maskUntil(bleed + ClickSynth.template.size * 3)
+            }
+            detector.feed(samples, count, onOnset)
         }
+        onProgress(frame + count)
+    }
+}
+
+internal data class RecordingClick(val frame: Long, val previous: Long?, val next: Long)
+
+/** Keep the previous tail separate from the next click and live tempo. */
+internal class RecordingClicks(start: Long, private val interval: () -> Long) {
+    private var next = start + interval()
+    private var previous: Long? = null
+    fun render(chunk: ShortArray, frame: Long): List<RecordingClick> {
+        chunk.fill(0)
+        previous?.takeIf { it >= frame - ClickSynth.template.size }?.let { ClickSynth.mixInto(chunk, (it - frame).toInt()) }
+        val events = ArrayList<RecordingClick>()
+        while (next < frame + chunk.size) {
+            ClickSynth.mixInto(chunk, (next - frame).toInt())
+            val following = next + interval()
+            events.add(RecordingClick(next, previous, following))
+            previous = next
+            next = following
+        }
+        return events
     }
 }
 

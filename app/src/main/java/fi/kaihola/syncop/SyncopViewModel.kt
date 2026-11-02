@@ -8,6 +8,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import fi.kaihola.syncop.audio.AudioInput
+import fi.kaihola.syncop.audio.AudioOutput
+import fi.kaihola.syncop.audio.AndroidAudio
+import fi.kaihola.syncop.audio.RunState
+import fi.kaihola.syncop.audio.RunStatus
 import fi.kaihola.syncop.audio.PlaybackEngine
 import fi.kaihola.syncop.audio.RecordEngine
 import fi.kaihola.syncop.model.SAMPLE_RATE
@@ -19,9 +24,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-enum class Transport { STOPPED, RECORDING, PLAYING }
+enum class Transport { STOPPED, STARTING, RECORDING, PLAYING, STOPPING }
 
-class SyncopViewModel internal constructor(app: Application, private val store: SessionStore) : AndroidViewModel(app) {
+class SyncopViewModel internal constructor(
+    app: Application,
+    private val store: SessionStore,
+    inputFactory: () -> AudioInput = { AndroidAudio.input() },
+    outputFactory: (Boolean) -> AudioOutput = { AndroidAudio.output(it) },
+) : AndroidViewModel(app) {
     constructor(app: Application) : this(app, SessionStore(app))
     val session = Session()
     /** The auto latency is a property of the device, so it outlives the session and erase. */
@@ -64,21 +74,31 @@ class SyncopViewModel internal constructor(app: Application, private val store: 
     internal val totalLatencyFrames: Long
         get() = (((autoLatencyMs ?: 0f) + manualLatencyMs) * SAMPLE_RATE / 1000).toLong().coerceAtLeast(0)
 
+    var audioMessage by mutableStateOf<String?>(null)
+        private set
+    private var activeMode: Transport? = null
+    private var afterStop: (() -> Unit)? = null
+
     private val recorder: RecordEngine = RecordEngine(
         session = session,
         tempoBpm = { tempo },
         clickDensity = { clickDensity },
         latencyFrames = { totalLatencyFrames },
-        onClick = { f -> synchronized(session) { session.addClick(f) }; bump() },
-        onOnset = { f -> synchronized(session) { session.addOnset(f, measurementGrid, clickDensity) }; bump() },
-        onBleed = { updateCalibration(recorderCalibration()) },
-        onProgress = { f -> playhead = f; bump() },
+        onClick = { f -> synchronized(session) { session.addClick(f) }; viewModelScope.launch { bump() } },
+        onOnset = { f -> synchronized(session) { session.addOnset(f, measurementGrid, clickDensity) }; viewModelScope.launch { bump() } },
+        onBleed = { val estimate = recorderCalibration(); viewModelScope.launch { updateCalibration(estimate) } },
+        onProgress = { f -> viewModelScope.launch { playhead = f; bump() } },
+        onState = { status -> viewModelScope.launch { audioState(Transport.RECORDING, status) } },
+        inputFactory = inputFactory,
+        outputFactory = { outputFactory(true) },
     )
     private val player: PlaybackEngine = PlaybackEngine(
         session = session,
         withClicks = { clicksOnPlayback },
-        onProgress = { f -> playhead = f },
-        onFinished = { transport = Transport.STOPPED },
+        onProgress = { f -> viewModelScope.launch { playhead = f } },
+        onFinished = {},
+        onState = { status -> viewModelScope.launch { audioState(Transport.PLAYING, status) } },
+        outputFactory = { outputFactory(false) },
     )
 
     private fun recorderCalibration(): Float? = recorder.calibrationMs
@@ -136,48 +156,62 @@ class SyncopViewModel internal constructor(app: Application, private val store: 
     }
     fun nudgeTempo(delta: Int) = changeTempo(tempo + delta)
 
-    fun toggleRecord() {
-        when (transport) {
-            Transport.RECORDING -> stop()
-            Transport.PLAYING -> { stop(); startRecording() }
-            Transport.STOPPED -> startRecording()
+    fun toggleRecord() = toggle(Transport.RECORDING)
+    fun togglePlay() = toggle(Transport.PLAYING)
+
+    private fun toggle(mode: Transport) {
+        if (activeMode == mode && transport != Transport.STOPPING) { stop(); return }
+        if (activeMode != null) {
+            stop()
+            afterStop = { start(mode) }
+        } else start(mode)
+    }
+
+    private fun start(mode: Transport) {
+        if (mode == Transport.RECORDING && !hasPermission) return
+        if (mode == Transport.PLAYING && session.length == 0L) return
+        audioMessage = null
+        activeMode = mode
+        if (mode == Transport.RECORDING) {
+            playhead = session.length
+            recorder.start()
+        } else {
+            if (playhead >= session.length) playhead = 0
+            player.start(playhead)
         }
     }
 
-    fun togglePlay() {
-        when (transport) {
-            Transport.PLAYING -> stop()
-            Transport.RECORDING -> { stop(); startPlayback() }
-            Transport.STOPPED -> startPlayback()
+    private fun audioState(mode: Transport, status: RunStatus) {
+        if (activeMode != mode) return
+        when (status.state) {
+            RunState.STARTING -> transport = Transport.STARTING
+            RunState.RUNNING -> transport = mode
+            RunState.STOPPING -> transport = Transport.STOPPING
+            RunState.STOPPED, RunState.ERROR -> {
+                activeMode = null
+                transport = Transport.STOPPED
+                if (status.state == RunState.ERROR) audioMessage = "Audio stopped: ${status.error}"
+                if (mode == Transport.RECORDING) { playhead = session.length; persist() }
+                bump()
+                val next = afterStop
+                afterStop = null
+                next?.invoke()
+            }
         }
-    }
-
-    private fun startRecording() {
-        if (!hasPermission) return
-        playhead = session.length
-        transport = Transport.RECORDING
-        recorder.start()
-    }
-
-    private fun startPlayback() {
-        if (session.length == 0L) return
-        if (playhead >= session.length) playhead = 0
-        transport = Transport.PLAYING
-        player.start(playhead)
     }
 
     fun stop() {
-        when (transport) {
-            Transport.RECORDING -> { recorder.stop(); persist() }
-            Transport.PLAYING -> player.stop()
-            Transport.STOPPED -> {}
-        }
-        transport = Transport.STOPPED
-        bump()
+        afterStop = null
+        recorder.stop()
+        player.stop()
     }
 
     fun erase() {
         stop()
+        if (activeMode != null) afterStop = { eraseStopped() } else eraseStopped()
+    }
+
+    private fun eraseStopped() {
         synchronized(session) { session.clear() }
         playhead = 0
         runStorage("Erasing recording…", "Recording erased", "Cannot erase recording", store.prepareDelete())

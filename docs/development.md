@@ -45,7 +45,8 @@ padding and dropping, session scoring, click density and session storage.
 UI helper tests cover timeline pan, zoom, marker placement and tempo dragging.
 [ViewModel tests] use Robolectric to test Android preferences and
 calibration state across Erase and ViewModel recreation. These tests do not
-verify the real audio hardware or the full engine lifecycle.
+verify the real audio hardware. Fake input and output tests cover run states,
+start and IO errors, short writes, cancellation, cleanup and transport switches.
 
 [Compose UI tests] also run on the JVM with Robolectric and
 `createComposeRule`. They cover tempo controls, independent click and grid
