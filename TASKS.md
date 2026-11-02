@@ -41,9 +41,9 @@ Rules for TASKS.md usage are at the bottom of the file.
 - [ ] [8] Make recording and playback stop and fail predictably
       <!-- hai:{"id":"simple-91a3c586-d05e-4045-9676-718b34f59c42","labels":["steward"],"createdAt":"2026-10-19T12:52:20.745Z","updatedAt":"2026-11-02T03:39:42.658Z"} -->
 
-- [ ] [6] Make session saves atomic and validated, and save settings when they
+- [x] [6] Make session saves atomic and validated, and save settings when they
   change
-      <!-- hai:{"id":"simple-73ead9a6-bba5-45bf-9241-3cba148bf0b5","labels":["steward"],"createdAt":"2026-10-19T12:51:57.792Z","updatedAt":"2026-11-02T03:21:13.192Z"} -->
+      <!-- hai:{"id":"simple-73ead9a6-bba5-45bf-9241-3cba148bf0b5","labels":["steward"],"createdAt":"2026-10-19T12:51:57.792Z","updatedAt":"2026-11-02T21:30:13.985Z"} -->
 
 - [ ] [10] Stop the timeline drag position from overshooting the ends of the
   recording
