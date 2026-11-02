@@ -35,10 +35,6 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## Ordered backlog
 
-- [6] Make session saves atomic and validated, and save settings when they
-  change
-  <!-- hai:{"id":"simple-73ead9a6-bba5-45bf-9241-3cba148bf0b5","labels":["steward"],"createdAt":"2026-10-19T12:51:57.792Z","updatedAt":"2026-11-02T03:00:09.280Z"} -->
-
 - [10] Stop the timeline drag position from overshooting the ends of the
   recording
     - Depends on: [16]
@@ -46,6 +42,10 @@ Rules for TASKS.md usage are at the bottom of the file.
   <!-- hai:{"id":"simple-7e08af02-5c40-4c86-9fae-80dd2e9caf6a","labels":["steward"],"createdAt":"2026-10-19T12:52:21.403Z","updatedAt":"2026-11-02T03:00:09.669Z"} -->
 
 ## Scheduled
+
+- [6] Make session saves atomic and validated, and save settings when they
+  change
+  <!-- hai:{"id":"simple-73ead9a6-bba5-45bf-9241-3cba148bf0b5","labels":["steward"],"createdAt":"2026-10-19T12:51:57.792Z","updatedAt":"2026-11-02T03:01:42.935Z"} -->
 
 ## In Progress
 
