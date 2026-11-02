@@ -1,3 +1,7 @@
+Tracker: [the Syncop tracker].
+
+Syncop users can lose a complete saved session if a write is interrupted between its audio and metadata files. Publish complete saves atomically, report failures and preserve the previous valid recording.
+
 Source: finding F4 and step 2 of the
 [architecture review](../2026-09-16-architecture-review-and-remediation-plan.md). Its "Status, 2026-10-19" section rates step 2 as partly done.
 
@@ -34,8 +38,8 @@ These parts are still open:
 - Save settings when the user changes them, separately from the recording.
 - Do not hold a lock on the main thread while a file write runs.
 - Remove `SessionStore.save`, or make it the only save path.
-- Update the persistence section of `docs/architecture.md` and the raw-pull
-  steps in `docs/device-testing.md`.
+- Update the persistence section of [the architecture guide](../architecture.md) and the raw-pull
+  steps in [the device-testing guide](../device-testing.md).
 
 ## Acceptance criteria
 
@@ -50,3 +54,22 @@ These parts are still open:
 - `stop()` and `erase()` do not wait for a file write on the main thread.
 - A legacy `session.pcm` and `session.json` pair loads once. The next save
   uses the new format.
+
+
+## Agent verification on tinni
+
+Steward opened the repository Nix shell on November 2, 2026 with JDK 17.0.20.1,
+Gradle 8.14.4 and SDK/Build-Tools 35. The unchanged main passed all 62 JVM
+tests, Android lint, debug and unsigned release builds, and the instrumentation
+APK build. These checks do not verify phone audio or run the device tests.
+
+Use the existing Nix shell and at most two Gradle workers. Repeat
+`testDebugUnitTest lintDebug assembleDebug assembleRelease assembleDebugAndroidTest`
+after the change. Preserve unrelated behaviour and the current device-test
+boundaries. Do not install an APK, touch real recordings, push, deploy or remove
+a worktree. Stop if free space falls below the existing 10 GiB working minimum.
+Record actual commands, results and limits here, then leave acceptance unchecked
+in the protected main thread. The pacer launches the worker; Steward collects
+its result.
+
+[the Syncop tracker]: ../../TASKS.md

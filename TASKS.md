@@ -4,10 +4,6 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## Unverified proposals
 
-- [16] Run the Compose UI tests on the JVM and remove the duplicate calibration
-  lifecycle test
-  <!-- hai:{"id":"simple-045e4499-00df-4724-8cd2-9d4d3741c965","labels":["steward"],"createdAt":"2026-10-19T12:52:23.456Z","updatedAt":"2026-10-19T12:52:23.456Z"} -->
-
 - [15] Put startup alignment and calibration results behind narrower
   RecordEngine interfaces
   <!-- hai:{"id":"simple-d3bde7cd-678e-4525-a34b-c1c3b99f6034","labels":["steward"],"createdAt":"2026-10-19T12:52:22.974Z","updatedAt":"2026-10-19T12:52:22.974Z"} -->
@@ -24,10 +20,6 @@ Rules for TASKS.md usage are at the bottom of the file.
 
   <!-- hai:{"id":"simple-31a17b04-87eb-4b9a-9f10-bb2f8fca6d57","labels":["steward"],"createdAt":"2026-10-19T12:52:21.705Z","updatedAt":"2026-10-19T12:52:21.705Z"} -->
 
-- [10] Stop the timeline drag position from overshooting the ends of the
-  recording
-  <!-- hai:{"id":"simple-7e08af02-5c40-4c86-9fae-80dd2e9caf6a","labels":["steward"],"createdAt":"2026-10-19T12:52:21.403Z","updatedAt":"2026-10-19T12:52:21.403Z"} -->
-
 - [9] Mask click bleed before the detector reports it, and tie calibration to
   the audio route
   <!-- hai:{"id":"simple-0b70b9d3-55db-4ba9-803e-ed014bc03530","labels":["steward"],"createdAt":"2026-10-19T12:52:21.071Z","updatedAt":"2026-10-19T12:52:21.071Z"} -->
@@ -41,11 +33,21 @@ Rules for TASKS.md usage are at the bottom of the file.
 
   <!-- hai:{"id":"simple-40227567-20fe-4b56-9a00-6dd9102f2529","labels":["steward"],"createdAt":"2026-10-19T12:52:20.340Z","updatedAt":"2026-10-19T12:52:20.340Z"} -->
 
+## Ordered backlog
+
+- [16] Run the Compose UI tests on the JVM and remove the duplicate calibration
+  lifecycle test
+  <!-- hai:{"id":"simple-045e4499-00df-4724-8cd2-9d4d3741c965","labels":["steward"],"createdAt":"2026-10-19T12:52:23.456Z","updatedAt":"2026-11-02T03:00:09.135Z"} -->
+
 - [6] Make session saves atomic and validated, and save settings when they
   change
-  <!-- hai:{"id":"simple-73ead9a6-bba5-45bf-9241-3cba148bf0b5","labels":["steward"],"createdAt":"2026-10-19T12:51:57.792Z","updatedAt":"2026-10-19T12:51:57.792Z"} -->
+  <!-- hai:{"id":"simple-73ead9a6-bba5-45bf-9241-3cba148bf0b5","labels":["steward"],"createdAt":"2026-10-19T12:51:57.792Z","updatedAt":"2026-11-02T03:00:09.280Z"} -->
 
-## Ordered backlog
+- [10] Stop the timeline drag position from overshooting the ends of the
+  recording
+    - Depends on: [16]
+
+  <!-- hai:{"id":"simple-7e08af02-5c40-4c86-9fae-80dd2e9caf6a","labels":["steward"],"createdAt":"2026-10-19T12:52:21.403Z","updatedAt":"2026-11-02T03:00:09.669Z"} -->
 
 ## Scheduled
 
