@@ -165,3 +165,82 @@ or waive these checks. JVM tests cannot establish real hardware timing or
 Android driver behaviour.
 
 [recording and playback task]: t3-thread://v1/ec34c533-9e6b-46f5-aefb-bcce20e2bf1f
+
+## Merged verification, 2026-11-02
+
+Antti can use Stop without a main-thread join, see an audio failure, and start
+another run after cleanup. The local main branch contains the implementation.
+The agent did not install or publish a build. Antti's phone smoke checks and
+acceptance remain open in the protected main thread.
+
+- Base: `2cca4317aa5792b1c756c555f2dded8967488550`.
+- Delivery, oldest first: `849a7b1efe5c8bdcb8486dfa206083d000142717`.
+- Merged commit: `849a7b1efe5c8bdcb8486dfa206083d000142717`.
+- Checks ran from the task worktree detached at that merged commit. The
+  checkout had no tracked or untracked changes. The branch and worktree stay.
+- Native thread and run identity were read again through T3 before recording.
+  The receipt assigns the phone smoke check and acceptance to Antti.
+- See the [evidence receipt] for exact commands, dependency hashes, results
+  and tested commit. It records checks, not independent review or acceptance.
+
+### Commands and results at the merged commit
+
+```bash
+NIXPKGS_ALLOW_UNFREE=1 nix-shell --run 'gradle --no-daemon --max-workers=2 testDebugUnitTest --rerun lintDebug assembleDebug assembleRelease assembleDebugAndroidTest'
+```
+
+Result: exit 0. The Java virtual machine tests ran again with `--rerun`:
+95 tests, zero failures, zero errors and zero skipped tests. Lint and debug,
+unsigned release and Android-test APK assembly passed. The Android-test APK
+was assembled only. The command did not run phone tests. The build still
+reports the existing Gradle 9 deprecation warning.
+
+```bash
+python3 tools/check_tasks_md.py TASKS.md && git diff --check 2cca4317aa5792b1c756c555f2dded8967488550 849a7b1efe5c8bdcb8486dfa206083d000142717 && python3 -c 'import subprocess; actual=subprocess.check_output(['"'"'git'"'"', '"'"'diff'"'"', '"'"'--name-only'"'"', '"'"'2cca4317aa5792b1c756c555f2dded8967488550'"'"', '"'"'849a7b1efe5c8bdcb8486dfa206083d000142717'"'"', '"'"'--'"'"', '"'"'.'"'"', '"'"':(exclude)TASKS.md'"'"', '"'"':(exclude)docs/tasks/8-make-recording-and-playback-stop-and-fail-predictably.md'"'"', '"'"':(exclude)docs/tasks/8-make-recording-and-playback-stop-and-fail-predictably.evidence.json'"'"'],text=True).splitlines(); assert actual == ['"'"'app/src/main/java/fi/kaihola/syncop/SyncopViewModel.kt'"'"', '"'"'app/src/main/java/fi/kaihola/syncop/audio/AudioIO.kt'"'"', '"'"'app/src/main/java/fi/kaihola/syncop/audio/AudioRun.kt'"'"', '"'"'app/src/main/java/fi/kaihola/syncop/audio/PlaybackEngine.kt'"'"', '"'"'app/src/main/java/fi/kaihola/syncop/audio/RecordEngine.kt'"'"', '"'"'app/src/main/java/fi/kaihola/syncop/ui/SyncopApp.kt'"'"', '"'"'app/src/test/java/fi/kaihola/syncop/AudioTransportTest.kt'"'"', '"'"'app/src/test/java/fi/kaihola/syncop/audio/AudioLifecycleTest.kt'"'"', '"'"'docs/architecture.md'"'"', '"'"'docs/development.md'"'"'], actual; print("Scope: 10 implementation, test and design files; no unrelated paths")'
+```
+
+Result: exit 0. Each tracker issue is under exactly one heading. The
+literal base-to-delivery diff has no whitespace errors and contains exactly
+the ten implementation, test and design files listed in the command. The
+tracker, task record and receipt are excluded from the scope comparison.
+
+No dependency lockfile exists in this Android project. The receipt hashes
+the [version catalog], [development shell], [application build settings] and
+[Gradle settings]. The application build uses no editable local code checkout.
+The Nix channel and Gradle tool version remain unpinned, as recorded in the
+existing [build verification issue].
+
+### Resource use for evidence recording
+
+The agent used the same memory and disk guard as before the merge. The
+commands below ran one at a time. No command reached a stop limit.
+
+```bash
+uv run /home/agent/my-knowledge/agents/steward/scripts/check-evidence.py record /home/agent/.local/state/kandev-pacer/t3/evidence/52394a29f0cf7d231817ef786b8ac1bbc2f84d917a121c3fb8b49b459fa9934d.evidence.json 'syncop [8]' jvm-lint-apks
+```
+
+**Build and JVM receipt:** started at once; wait 0.0 seconds; admission 54575 MiB; final 54353 MiB; starting swap 413 MiB; swap growth 0 MiB; elapsed 20.01 seconds; exit 0.
+
+```bash
+uv run /home/agent/my-knowledge/agents/steward/scripts/check-evidence.py record /home/agent/.local/state/kandev-pacer/t3/evidence/52394a29f0cf7d231817ef786b8ac1bbc2f84d917a121c3fb8b49b459fa9934d.evidence.json 'syncop [8]' tracker-and-scope
+```
+
+**Tracker and scope receipt:** started at once; wait 0.0 seconds; admission 54822 MiB; final 54760 MiB; starting swap 413 MiB; swap growth 0 MiB; elapsed 1.0 seconds; exit 0.
+
+### Remaining owner action
+
+Antti must return the phone smoke results in the protected main thread.
+There is no remaining agent code or check failure. The earlier test compile
+failure was fixed before merge. No final check was skipped or stopped by a
+resource or provider safeguard. JVM checks do not verify physical audio,
+headset routes, real permission changes or Android driver delays. Only Antti
+can settle the protected main thread to accept this work. Acceptance remains
+unchecked in the [task tracker].
+
+[evidence receipt]: 8-make-recording-and-playback-stop-and-fail-predictably.evidence.json
+[version catalog]: ../../gradle/libs.versions.toml
+[development shell]: ../../shell.nix
+[application build settings]: ../../app/build.gradle.kts
+[Gradle settings]: ../../gradle.properties
+[build verification issue]: 13-check-every-push-without-release-secrets-and-pin-one-gradle-version.md
+[task tracker]: ../../TASKS.md

@@ -1,0 +1,110 @@
+{
+  "items": [
+    {
+      "issue": "syncop [8]",
+      "hai_id": "simple-91a3c586-d05e-4045-9676-718b34f59c42",
+      "title": "Make recording and playback stop and fail predictably",
+      "repository": "/home/agent/.t3/worktrees/syncop/pacer-8-make-recording-and-playback-stop-and-fail-predictably-ec34c533",
+      "source_repository": "/home/agent/prg/syncop",
+      "base_commit": "2cca4317aa5792b1c756c555f2dded8967488550",
+      "delivery_commits": [
+        "849a7b1efe5c8bdcb8486dfa206083d000142717"
+      ],
+      "handoff": {
+        "thread_id": "ec34c533-9e6b-46f5-aefb-bcce20e2bf1f",
+        "run_id": "run:thread:ec34c533-9e6b-46f5-aefb-bcce20e2bf1f:ordinal:1",
+        "disposition": "owner_action",
+        "outcome": "Merged audio run ownership, nonblocking stop, error reporting, short-write handling and click cleanup. JVM and build checks cover fake IO. Phone smoke checks remain unverified; acceptance is unchecked.",
+        "next_actor": "Antti",
+        "obligation": "On a disposable phone installation of this build, test Home and return, rotation, microphone permission change, headset route change and natural playback end. Return results in the protected main thread, then accept or report failures.",
+        "prerequisite": "Use a disposable phone installation of the changed build. No agent implementation remains. Do not replace an installation that holds needed recordings.",
+        "response_destination": "t3-thread://v1/ec34c533-9e6b-46f5-aefb-bcce20e2bf1f"
+      },
+      "checks": [
+        {
+          "id": "jvm-lint-apks",
+          "command": "NIXPKGS_ALLOW_UNFREE=1 nix-shell --run 'gradle --no-daemon --max-workers=2 testDebugUnitTest --rerun lintDebug assembleDebug assembleRelease assembleDebugAndroidTest'",
+          "dependencies": {
+            "versions": {
+              "kind": "sha256",
+              "path": "gradle/libs.versions.toml"
+            },
+            "shell": {
+              "kind": "sha256",
+              "path": "shell.nix"
+            },
+            "build": {
+              "kind": "sha256",
+              "path": "app/build.gradle.kts"
+            },
+            "gradle": {
+              "kind": "sha256",
+              "path": "gradle.properties"
+            }
+          }
+        },
+        {
+          "id": "tracker-and-scope",
+          "command": "python3 tools/check_tasks_md.py TASKS.md && git diff --check 2cca4317aa5792b1c756c555f2dded8967488550 849a7b1efe5c8bdcb8486dfa206083d000142717 && python3 -c 'import subprocess; actual=subprocess.check_output(['\"'\"'git'\"'\"', '\"'\"'diff'\"'\"', '\"'\"'--name-only'\"'\"', '\"'\"'2cca4317aa5792b1c756c555f2dded8967488550'\"'\"', '\"'\"'849a7b1efe5c8bdcb8486dfa206083d000142717'\"'\"', '\"'\"'--'\"'\"', '\"'\"'.'\"'\"', '\"'\"':(exclude)TASKS.md'\"'\"', '\"'\"':(exclude)docs/tasks/8-make-recording-and-playback-stop-and-fail-predictably.md'\"'\"', '\"'\"':(exclude)docs/tasks/8-make-recording-and-playback-stop-and-fail-predictably.evidence.json'\"'\"'],text=True).splitlines(); assert actual == ['\"'\"'app/src/main/java/fi/kaihola/syncop/SyncopViewModel.kt'\"'\"', '\"'\"'app/src/main/java/fi/kaihola/syncop/audio/AudioIO.kt'\"'\"', '\"'\"'app/src/main/java/fi/kaihola/syncop/audio/AudioRun.kt'\"'\"', '\"'\"'app/src/main/java/fi/kaihola/syncop/audio/PlaybackEngine.kt'\"'\"', '\"'\"'app/src/main/java/fi/kaihola/syncop/audio/RecordEngine.kt'\"'\"', '\"'\"'app/src/main/java/fi/kaihola/syncop/ui/SyncopApp.kt'\"'\"', '\"'\"'app/src/test/java/fi/kaihola/syncop/AudioTransportTest.kt'\"'\"', '\"'\"'app/src/test/java/fi/kaihola/syncop/audio/AudioLifecycleTest.kt'\"'\"', '\"'\"'docs/architecture.md'\"'\"', '\"'\"'docs/development.md'\"'\"'], actual; print(\"Scope: 10 implementation, test and design files; no unrelated paths\")'",
+          "dependencies": {
+            "tracker-check": {
+              "kind": "sha256",
+              "path": "tools/check_tasks_md.py"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "jvm-lint-apks": {
+          "repository": "/home/agent/.t3/worktrees/syncop/pacer-8-make-recording-and-playback-stop-and-fail-predictably-ec34c533",
+          "tested_commit": "849a7b1efe5c8bdcb8486dfa206083d000142717",
+          "dependencies": {
+            "versions": {
+              "kind": "sha256",
+              "path": "/home/agent/.t3/worktrees/syncop/pacer-8-make-recording-and-playback-stop-and-fail-predictably-ec34c533/gradle/libs.versions.toml",
+              "value": "6b643abfe2e056176a51e069a3e13e66ec89f8fe00d2d7bba5d7f9437a36ae8f"
+            },
+            "shell": {
+              "kind": "sha256",
+              "path": "/home/agent/.t3/worktrees/syncop/pacer-8-make-recording-and-playback-stop-and-fail-predictably-ec34c533/shell.nix",
+              "value": "ca1d6552a71750cf946e7c1eb608cc791b27e344549dc22a211d8ccde6a975f1"
+            },
+            "build": {
+              "kind": "sha256",
+              "path": "/home/agent/.t3/worktrees/syncop/pacer-8-make-recording-and-playback-stop-and-fail-predictably-ec34c533/app/build.gradle.kts",
+              "value": "e6b95469e91943f82923c14746b16664db50810afaef32092da5c16d8ab8a7f2"
+            },
+            "gradle": {
+              "kind": "sha256",
+              "path": "/home/agent/.t3/worktrees/syncop/pacer-8-make-recording-and-playback-stop-and-fail-predictably-ec34c533/gradle.properties",
+              "value": "782f39e29894758ffbc7acb255e39a6b644d7a22d695ab89aceb6d7ea0ecebb3"
+            }
+          },
+          "issue": "syncop [8]",
+          "check": "jvm-lint-apks",
+          "command": "NIXPKGS_ALLOW_UNFREE=1 nix-shell --run 'gradle --no-daemon --max-workers=2 testDebugUnitTest --rerun lintDebug assembleDebug assembleRelease assembleDebugAndroidTest'",
+          "result": "pass",
+          "exit_code": 0,
+          "timestamp": "2026-11-02T03:38:13.941023+00:00"
+        },
+        "tracker-and-scope": {
+          "repository": "/home/agent/.t3/worktrees/syncop/pacer-8-make-recording-and-playback-stop-and-fail-predictably-ec34c533",
+          "tested_commit": "849a7b1efe5c8bdcb8486dfa206083d000142717",
+          "dependencies": {
+            "tracker-check": {
+              "kind": "sha256",
+              "path": "/home/agent/.t3/worktrees/syncop/pacer-8-make-recording-and-playback-stop-and-fail-predictably-ec34c533/tools/check_tasks_md.py",
+              "value": "da7e9d045c9fd4e8b3bf57b2670df27ad724469ba6b6410379c4c0f184e186a1"
+            }
+          },
+          "issue": "syncop [8]",
+          "check": "tracker-and-scope",
+          "command": "python3 tools/check_tasks_md.py TASKS.md && git diff --check 2cca4317aa5792b1c756c555f2dded8967488550 849a7b1efe5c8bdcb8486dfa206083d000142717 && python3 -c 'import subprocess; actual=subprocess.check_output(['\"'\"'git'\"'\"', '\"'\"'diff'\"'\"', '\"'\"'--name-only'\"'\"', '\"'\"'2cca4317aa5792b1c756c555f2dded8967488550'\"'\"', '\"'\"'849a7b1efe5c8bdcb8486dfa206083d000142717'\"'\"', '\"'\"'--'\"'\"', '\"'\"'.'\"'\"', '\"'\"':(exclude)TASKS.md'\"'\"', '\"'\"':(exclude)docs/tasks/8-make-recording-and-playback-stop-and-fail-predictably.md'\"'\"', '\"'\"':(exclude)docs/tasks/8-make-recording-and-playback-stop-and-fail-predictably.evidence.json'\"'\"'],text=True).splitlines(); assert actual == ['\"'\"'app/src/main/java/fi/kaihola/syncop/SyncopViewModel.kt'\"'\"', '\"'\"'app/src/main/java/fi/kaihola/syncop/audio/AudioIO.kt'\"'\"', '\"'\"'app/src/main/java/fi/kaihola/syncop/audio/AudioRun.kt'\"'\"', '\"'\"'app/src/main/java/fi/kaihola/syncop/audio/PlaybackEngine.kt'\"'\"', '\"'\"'app/src/main/java/fi/kaihola/syncop/audio/RecordEngine.kt'\"'\"', '\"'\"'app/src/main/java/fi/kaihola/syncop/ui/SyncopApp.kt'\"'\"', '\"'\"'app/src/test/java/fi/kaihola/syncop/AudioTransportTest.kt'\"'\"', '\"'\"'app/src/test/java/fi/kaihola/syncop/audio/AudioLifecycleTest.kt'\"'\"', '\"'\"'docs/architecture.md'\"'\"', '\"'\"'docs/development.md'\"'\"'], actual; print(\"Scope: 10 implementation, test and design files; no unrelated paths\")'",
+          "result": "pass",
+          "exit_code": 0,
+          "timestamp": "2026-11-02T03:38:43.810239+00:00"
+        }
+      }
+    }
+  ]
+}

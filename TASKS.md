@@ -36,10 +36,10 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## In Progress
 
-- [~] [8] Make recording and playback stop and fail predictably
-      <!-- hai:{"id":"simple-91a3c586-d05e-4045-9676-718b34f59c42","labels":["steward"],"createdAt":"2026-10-19T12:52:20.745Z","updatedAt":"2026-11-02T03:26:46.991Z"} -->
-
 ## Completed / Accepted
+
+- [ ] [8] Make recording and playback stop and fail predictably
+      <!-- hai:{"id":"simple-91a3c586-d05e-4045-9676-718b34f59c42","labels":["steward"],"createdAt":"2026-10-19T12:52:20.745Z","updatedAt":"2026-11-02T03:39:42.658Z"} -->
 
 - [ ] [6] Make session saves atomic and validated, and save settings when they
   change
