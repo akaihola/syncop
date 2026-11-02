@@ -51,9 +51,9 @@ Rules for TASKS.md usage are at the bottom of the file.
 
       <!-- hai:{"id":"simple-7e08af02-5c40-4c86-9fae-80dd2e9caf6a","labels":["steward"],"createdAt":"2026-10-19T12:52:21.403Z","updatedAt":"2026-11-02T03:19:50.070Z"} -->
 
-- [ ] [16] Run the Compose UI tests on the JVM and remove the duplicate calibration
+- [x] [16] Run the Compose UI tests on the JVM and remove the duplicate calibration
   lifecycle test
-      <!-- hai:{"id":"simple-045e4499-00df-4724-8cd2-9d4d3741c965","labels":["steward"],"createdAt":"2026-10-19T12:52:23.456Z","updatedAt":"2026-11-02T03:10:57.244Z"} -->
+      <!-- hai:{"id":"simple-045e4499-00df-4724-8cd2-9d4d3741c965","labels":["steward"],"createdAt":"2026-10-19T12:52:23.456Z","updatedAt":"2026-11-02T21:30:21.092Z"} -->
 
 - [ ] [17] Check syncop's README, agent guide and docs against current main
       <!-- hai:{"id":"simple-4ec94c0c-f624-4f34-a29a-4056982c7057","labels":["steward","review"],"createdAt":"2026-10-22T00:17:03.899Z","updatedAt":"2026-10-22T00:39:12.793Z"} -->
