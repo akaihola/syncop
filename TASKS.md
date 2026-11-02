@@ -35,13 +35,13 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## Ordered backlog
 
+## Scheduled
+
 - [10] Stop the timeline drag position from overshooting the ends of the
   recording
     - Depends on: [16]
 
-  <!-- hai:{"id":"simple-7e08af02-5c40-4c86-9fae-80dd2e9caf6a","labels":["steward"],"createdAt":"2026-10-19T12:52:21.403Z","updatedAt":"2026-11-02T03:00:09.669Z"} -->
-
-## Scheduled
+  <!-- hai:{"id":"simple-7e08af02-5c40-4c86-9fae-80dd2e9caf6a","labels":["steward"],"createdAt":"2026-10-19T12:52:21.403Z","updatedAt":"2026-11-02T03:11:22.079Z"} -->
 
 ## In Progress
 
