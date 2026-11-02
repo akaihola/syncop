@@ -43,11 +43,11 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## Scheduled
 
-- [6] Make session saves atomic and validated, and save settings when they
-  change
-  <!-- hai:{"id":"simple-73ead9a6-bba5-45bf-9241-3cba148bf0b5","labels":["steward"],"createdAt":"2026-10-19T12:51:57.792Z","updatedAt":"2026-11-02T03:01:42.935Z"} -->
-
 ## In Progress
+
+- [~] [6] Make session saves atomic and validated, and save settings when they
+  change
+      <!-- hai:{"id":"simple-73ead9a6-bba5-45bf-9241-3cba148bf0b5","labels":["steward"],"createdAt":"2026-10-19T12:51:57.792Z","updatedAt":"2026-11-02T03:01:51.827Z"} -->
 
 - [~] [16] Run the Compose UI tests on the JVM and remove the duplicate calibration
   lifecycle test
