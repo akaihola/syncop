@@ -189,3 +189,88 @@ unsigned release APK and the instrumentation build command passed.
 - **Rebased run:** `nix-shell --run gradle --no-daemon --max-workers=2 testDebugUnitTest lintDebug assembleDebug assembleRelease assembleDebugAndroidTest`. started at once; wait 0.0 s; admission 54444 MiB; final 52981 MiB; starting swap 408 MiB; swap growth 0 MiB; elapsed 78.0 s; exit code 0.
 
 [the JVM UI test]: ../../app/src/test/java/fi/kaihola/syncop/ui/SyncopAppTest.kt
+
+### Recorded merged checks
+
+The agent recorded checks from the clean task worktree, with its HEAD detached.
+The shared checkout stayed on main. The original delivery range is:
+
+- **Base:** `f6555041a0d0afc64a4da7776fc74d721e3b0fbe`.
+- **Delivery, oldest first:** `bb7103c773e56df49cd34058ada5ad334a936e85`.
+- **Original merge and first tested commit:** `bb7103c773e56df49cd34058ada5ad334a936e85`.
+
+The original merged build passed 81 JVM tests with zero failures, errors or
+skips. The tracker invariant check and the delivery scope check passed too.
+A concurrent task then merged the timeline fix at
+`2abf267549f3534291f67f7bbac23d2848bd2af2`. All checks were repeated at that
+clean commit: 84 JVM tests passed with zero failures, errors or skips, along
+with Android lint, debug APK, unsigned release APK and instrumentation APK
+build tasks. No device-only tests exist in the test APK, and no APK was run.
+The task's scope check still uses the literal original base and delivery
+hashes. It excludes the tracker, task record and receipt and confirms that
+only the eight intended source, test and guide files changed.
+
+The recorded build command forces a fresh JVM test run:
+
+```bash
+nix-shell --run 'gradle --no-daemon --max-workers=2 cleanTestDebugUnitTest testDebugUnitTest lintDebug assembleDebug assembleRelease assembleDebugAndroidTest'
+```
+
+The receipt adds a test-report summary assertion, the tracker command
+`python3 tools/check_tasks_md.py TASKS.md`, and the exact fixed-hash scope
+command. See [the evidence receipt] for these complete acceptance commands,
+their input hashes, timestamps and exit codes. This repository has no lockfile
+or editable local package dependency. The version catalog, Nix shell and app
+build definition have SHA-256 declarations.
+
+Native T3 tools verified this delivering thread and active run before recording:
+
+```text
+thread: 216b4c90-dfa0-468c-97bf-148cc40299d9
+run: run:thread:216b4c90-dfa0-468c-97bf-148cc40299d9:ordinal:1
+```
+
+No commit by this agent was made between the implementation merge and the
+completion move. Antti's acceptance remains unchecked. The branch and worktree
+are retained. No operational action is required from Antti; he reviews the
+record and receipt, then settles the protected main thread to accept the work.
+
+### Recording memory reports
+
+All recording commands used the same memory, swap, free-space and timeout
+guard as the feature builds. The following reports contain resource readings,
+not command output. No recording was unavailable, skipped, failed or stopped.
+
+- **Record call 1:** `uv run /home/agent/my-knowledge/agents/steward/scripts/check-evidence.py record /home/agent/.local/state/kandev-pacer/t3/evidence/0fc886f7fbcf27af75dcbee15ee1ceded419c6aa04dcec7505c02825c20b916f.evidence.json 'syncop [6]' android-checks`. started at once; wait 0.0 s; admission 51925 MiB; final 54848 MiB; starting swap 408 MiB; swap growth 0 MiB; elapsed 21.0 s; exit code 0.
+- **Record call 2:** `uv run /home/agent/my-knowledge/agents/steward/scripts/check-evidence.py record /home/agent/.local/state/kandev-pacer/t3/evidence/0fc886f7fbcf27af75dcbee15ee1ceded419c6aa04dcec7505c02825c20b916f.evidence.json 'syncop [6]' tracker-invariants`. started at once; wait 0.0 s; admission 54765 MiB; final 54733 MiB; starting swap 408 MiB; swap growth 0 MiB; elapsed 1.0 s; exit code 0.
+- **Record call 3:** `uv run /home/agent/my-knowledge/agents/steward/scripts/check-evidence.py record /home/agent/.local/state/kandev-pacer/t3/evidence/0fc886f7fbcf27af75dcbee15ee1ceded419c6aa04dcec7505c02825c20b916f.evidence.json 'syncop [6]' delivery-scope`. started at once; wait 0.0 s; admission 54682 MiB; final 54677 MiB; starting swap 408 MiB; swap growth 0 MiB; elapsed 1.0 s; exit code 0.
+- **Record call 4:** `uv run /home/agent/my-knowledge/agents/steward/scripts/check-evidence.py record /home/agent/.local/state/kandev-pacer/t3/evidence/0fc886f7fbcf27af75dcbee15ee1ceded419c6aa04dcec7505c02825c20b916f.evidence.json 'syncop [6]' android-checks`. started at once; wait 0.0 s; admission 52474 MiB; final 54739 MiB; starting swap 408 MiB; swap growth 0 MiB; elapsed 76.0 s; exit code 0.
+- **Record call 5:** `uv run /home/agent/my-knowledge/agents/steward/scripts/check-evidence.py record /home/agent/.local/state/kandev-pacer/t3/evidence/0fc886f7fbcf27af75dcbee15ee1ceded419c6aa04dcec7505c02825c20b916f.evidence.json 'syncop [6]' tracker-invariants`. started at once; wait 0.0 s; admission 54742 MiB; final 54723 MiB; starting swap 408 MiB; swap growth 0 MiB; elapsed 1.0 s; exit code 0.
+- **Record call 6:** `uv run /home/agent/my-knowledge/agents/steward/scripts/check-evidence.py record /home/agent/.local/state/kandev-pacer/t3/evidence/0fc886f7fbcf27af75dcbee15ee1ceded419c6aa04dcec7505c02825c20b916f.evidence.json 'syncop [6]' delivery-scope`. started at once; wait 0.0 s; admission 54721 MiB; final 54725 MiB; starting swap 408 MiB; swap growth 0 MiB; elapsed 1.0 s; exit code 0.
+
+[the evidence receipt]: 6-make-session-saves-atomic-and-validated-and-save-settings-when-they-ch.evidence.json
+
+### Final receipt refresh
+
+Task 10 committed its completion record after the concurrent-code check. To
+keep this receipt current, all three checks were recorded again from the
+clean detached checkout at
+`49b6823a0a404ba107644bdc58fa55bea7bcbea2`, the main revision immediately
+before this task's completion. The fresh JVM run passed 84 tests, with zero
+failures, errors or skips. Lint and all required build commands passed. The
+tracker invariant and fixed-hash delivery scope checks both exited with 0.
+This refresh does not add the timeline change to this task's delivery commits.
+
+The final terminal capture was:
+
+```text
+BUILD SUCCESSFUL in 15s
+121 actionable tasks: 4 executed, 117 up-to-date
+{'tests': 84, 'failures': 0, 'errors': 0, 'skipped': 0}
+```
+
+Additional recording resource reports, in call order after call 6 above:
+
+- **Record call 7:** `uv run /home/agent/my-knowledge/agents/steward/scripts/check-evidence.py record /home/agent/.local/state/kandev-pacer/t3/evidence/0fc886f7fbcf27af75dcbee15ee1ceded419c6aa04dcec7505c02825c20b916f.evidence.json 'syncop [6]' android-checks`. started at once; wait 0.0 s; admission 54818 MiB; final 54515 MiB; starting swap 412 MiB; swap growth 1 MiB; elapsed 17.0 s; exit code 0.
+- **Record call 8:** `uv run /home/agent/my-knowledge/agents/steward/scripts/check-evidence.py record /home/agent/.local/state/kandev-pacer/t3/evidence/0fc886f7fbcf27af75dcbee15ee1ceded419c6aa04dcec7505c02825c20b916f.evidence.json 'syncop [6]' tracker-invariants`. started at once; wait 0.0 s; admission 54702 MiB; final 54678 MiB; starting swap 413 MiB; swap growth 0 MiB; elapsed 1.0 s; exit code 0.
+- **Record call 9:** `uv run /home/agent/my-knowledge/agents/steward/scripts/check-evidence.py record /home/agent/.local/state/kandev-pacer/t3/evidence/0fc886f7fbcf27af75dcbee15ee1ceded419c6aa04dcec7505c02825c20b916f.evidence.json 'syncop [6]' delivery-scope`. started at once; wait 0.0 s; admission 54678 MiB; final 54677 MiB; starting swap 413 MiB; swap growth 0 MiB; elapsed 1.0 s; exit code 0.

@@ -1,0 +1,103 @@
+{
+  "items": [
+    {
+      "issue": "syncop [6]",
+      "hai_id": "simple-73ead9a6-bba5-45bf-9241-3cba148bf0b5",
+      "title": "Make session saves atomic and validated, and save settings when they change",
+      "repository": "/home/agent/.t3/worktrees/syncop/pacer-6-make-session-saves-atomic-and-validated-and-save-settings-when-t-216b4c90",
+      "source_repository": "/home/agent/prg/syncop",
+      "base_commit": "f6555041a0d0afc64a4da7776fc74d721e3b0fbe",
+      "delivery_commits": [
+        "bb7103c773e56df49cd34058ada5ad334a936e85"
+      ],
+      "handoff": {
+        "thread_id": "216b4c90-dfa0-468c-97bf-148cc40299d9",
+        "run_id": "run:thread:216b4c90-dfa0-468c-97bf-148cc40299d9:ordinal:1",
+        "disposition": "complete",
+        "outcome": "Atomic verified recording generations, visible storage results, safe queued erase, legacy migration and independent control preferences are merged. JVM and build checks pass. No phone audio test, installation, push or deployment was done; preferences use Android asynchronous writes.",
+        "next_actor": "Antti: review the task record and receipt, then settle the protected main thread to accept the completed task."
+      },
+      "checks": [
+        {
+          "id": "android-checks",
+          "command": "nix-shell --run 'gradle --no-daemon --max-workers=2 cleanTestDebugUnitTest testDebugUnitTest lintDebug assembleDebug assembleRelease assembleDebugAndroidTest' && python3 -c 'import glob,xml.etree.ElementTree as E; r=[E.parse(p).getroot() for p in glob.glob(\"app/build/test-results/testDebugUnitTest/TEST-*.xml\")]; counts={k:sum(int(x.get(k,0)) for x in r) for k in (\"tests\",\"failures\",\"errors\",\"skipped\")}; print(counts); assert counts[\"tests\"]>=81 and counts[\"failures\"]==counts[\"errors\"]==counts[\"skipped\"]==0'",
+          "dependencies": {
+            "versions": {
+              "kind": "sha256",
+              "path": "gradle/libs.versions.toml"
+            },
+            "nix_shell": {
+              "kind": "sha256",
+              "path": "shell.nix"
+            },
+            "app_build": {
+              "kind": "sha256",
+              "path": "app/build.gradle.kts"
+            }
+          }
+        },
+        {
+          "id": "tracker-invariants",
+          "command": "python3 tools/check_tasks_md.py TASKS.md",
+          "dependencies": {}
+        },
+        {
+          "id": "delivery-scope",
+          "command": "git diff --check f6555041a0d0afc64a4da7776fc74d721e3b0fbe bb7103c773e56df49cd34058ada5ad334a936e85 -- . ':!TASKS.md' ':!docs/tasks/6-make-session-saves-atomic-and-validated-and-save-settings-when-they-ch.md' ':!docs/tasks/6-make-session-saves-atomic-and-validated-and-save-settings-when-they-ch.evidence.json' && python3 -c 'import subprocess; expected={'\"'\"'app/src/main/java/fi/kaihola/syncop/SyncopViewModel.kt'\"'\"', '\"'\"'app/src/test/java/fi/kaihola/syncop/SyncopViewModelTest.kt'\"'\"', '\"'\"'app/src/test/java/fi/kaihola/syncop/ui/SyncopAppTest.kt'\"'\"', '\"'\"'app/src/main/java/fi/kaihola/syncop/ui/SyncopApp.kt'\"'\"', '\"'\"'app/src/test/java/fi/kaihola/syncop/SessionStoreTest.kt'\"'\"', '\"'\"'docs/architecture.md'\"'\"', '\"'\"'docs/device-testing.md'\"'\"', '\"'\"'app/src/main/java/fi/kaihola/syncop/SessionStore.kt'\"'\"'}; actual=set(subprocess.check_output(['\"'\"'git'\"'\"', '\"'\"'diff'\"'\"', '\"'\"'--name-only'\"'\"', '\"'\"'f6555041a0d0afc64a4da7776fc74d721e3b0fbe'\"'\"', '\"'\"'bb7103c773e56df49cd34058ada5ad334a936e85'\"'\"', '\"'\"'--'\"'\"', '\"'\"'.'\"'\"', '\"'\"':!TASKS.md'\"'\"', '\"'\"':!docs/tasks/6-make-session-saves-atomic-and-validated-and-save-settings-when-they-ch.md'\"'\"', '\"'\"':!docs/tasks/6-make-session-saves-atomic-and-validated-and-save-settings-when-they-ch.evidence.json'\"'\"'],text=True).splitlines()); assert actual==expected,(actual-expected,expected-actual); print(\"Only the eight session storage, ViewModel, UI, test and guide files changed; tracker and delivery records are excluded.\")'",
+          "dependencies": {}
+        }
+      ],
+      "evidence": {
+        "android-checks": {
+          "repository": "/home/agent/.t3/worktrees/syncop/pacer-6-make-session-saves-atomic-and-validated-and-save-settings-when-t-216b4c90",
+          "tested_commit": "49b6823a0a404ba107644bdc58fa55bea7bcbea2",
+          "dependencies": {
+            "versions": {
+              "kind": "sha256",
+              "path": "/home/agent/.t3/worktrees/syncop/pacer-6-make-session-saves-atomic-and-validated-and-save-settings-when-t-216b4c90/gradle/libs.versions.toml",
+              "value": "6b643abfe2e056176a51e069a3e13e66ec89f8fe00d2d7bba5d7f9437a36ae8f"
+            },
+            "nix_shell": {
+              "kind": "sha256",
+              "path": "/home/agent/.t3/worktrees/syncop/pacer-6-make-session-saves-atomic-and-validated-and-save-settings-when-t-216b4c90/shell.nix",
+              "value": "ca1d6552a71750cf946e7c1eb608cc791b27e344549dc22a211d8ccde6a975f1"
+            },
+            "app_build": {
+              "kind": "sha256",
+              "path": "/home/agent/.t3/worktrees/syncop/pacer-6-make-session-saves-atomic-and-validated-and-save-settings-when-t-216b4c90/app/build.gradle.kts",
+              "value": "e6b95469e91943f82923c14746b16664db50810afaef32092da5c16d8ab8a7f2"
+            }
+          },
+          "issue": "syncop [6]",
+          "check": "android-checks",
+          "command": "nix-shell --run 'gradle --no-daemon --max-workers=2 cleanTestDebugUnitTest testDebugUnitTest lintDebug assembleDebug assembleRelease assembleDebugAndroidTest' && python3 -c 'import glob,xml.etree.ElementTree as E; r=[E.parse(p).getroot() for p in glob.glob(\"app/build/test-results/testDebugUnitTest/TEST-*.xml\")]; counts={k:sum(int(x.get(k,0)) for x in r) for k in (\"tests\",\"failures\",\"errors\",\"skipped\")}; print(counts); assert counts[\"tests\"]>=81 and counts[\"failures\"]==counts[\"errors\"]==counts[\"skipped\"]==0'",
+          "result": "pass",
+          "exit_code": 0,
+          "timestamp": "2026-11-02T03:20:38.610347+00:00"
+        },
+        "tracker-invariants": {
+          "repository": "/home/agent/.t3/worktrees/syncop/pacer-6-make-session-saves-atomic-and-validated-and-save-settings-when-t-216b4c90",
+          "tested_commit": "49b6823a0a404ba107644bdc58fa55bea7bcbea2",
+          "dependencies": {},
+          "issue": "syncop [6]",
+          "check": "tracker-invariants",
+          "command": "python3 tools/check_tasks_md.py TASKS.md",
+          "result": "pass",
+          "exit_code": 0,
+          "timestamp": "2026-11-02T03:21:03.744509+00:00"
+        },
+        "delivery-scope": {
+          "repository": "/home/agent/.t3/worktrees/syncop/pacer-6-make-session-saves-atomic-and-validated-and-save-settings-when-t-216b4c90",
+          "tested_commit": "49b6823a0a404ba107644bdc58fa55bea7bcbea2",
+          "dependencies": {},
+          "issue": "syncop [6]",
+          "check": "delivery-scope",
+          "command": "git diff --check f6555041a0d0afc64a4da7776fc74d721e3b0fbe bb7103c773e56df49cd34058ada5ad334a936e85 -- . ':!TASKS.md' ':!docs/tasks/6-make-session-saves-atomic-and-validated-and-save-settings-when-they-ch.md' ':!docs/tasks/6-make-session-saves-atomic-and-validated-and-save-settings-when-they-ch.evidence.json' && python3 -c 'import subprocess; expected={'\"'\"'app/src/main/java/fi/kaihola/syncop/SyncopViewModel.kt'\"'\"', '\"'\"'app/src/test/java/fi/kaihola/syncop/SyncopViewModelTest.kt'\"'\"', '\"'\"'app/src/test/java/fi/kaihola/syncop/ui/SyncopAppTest.kt'\"'\"', '\"'\"'app/src/main/java/fi/kaihola/syncop/ui/SyncopApp.kt'\"'\"', '\"'\"'app/src/test/java/fi/kaihola/syncop/SessionStoreTest.kt'\"'\"', '\"'\"'docs/architecture.md'\"'\"', '\"'\"'docs/device-testing.md'\"'\"', '\"'\"'app/src/main/java/fi/kaihola/syncop/SessionStore.kt'\"'\"'}; actual=set(subprocess.check_output(['\"'\"'git'\"'\"', '\"'\"'diff'\"'\"', '\"'\"'--name-only'\"'\"', '\"'\"'f6555041a0d0afc64a4da7776fc74d721e3b0fbe'\"'\"', '\"'\"'bb7103c773e56df49cd34058ada5ad334a936e85'\"'\"', '\"'\"'--'\"'\"', '\"'\"'.'\"'\"', '\"'\"':!TASKS.md'\"'\"', '\"'\"':!docs/tasks/6-make-session-saves-atomic-and-validated-and-save-settings-when-they-ch.md'\"'\"', '\"'\"':!docs/tasks/6-make-session-saves-atomic-and-validated-and-save-settings-when-they-ch.evidence.json'\"'\"'],text=True).splitlines()); assert actual==expected,(actual-expected,expected-actual); print(\"Only the eight session storage, ViewModel, UI, test and guide files changed; tracker and delivery records are excluded.\")'",
+          "result": "pass",
+          "exit_code": 0,
+          "timestamp": "2026-11-02T03:21:04.833944+00:00"
+        }
+      }
+    }
+  ]
+}
