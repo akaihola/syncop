@@ -4,10 +4,6 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## Unverified proposals
 
-- [15] Put startup alignment and calibration results behind narrower
-  RecordEngine interfaces
-  <!-- hai:{"id":"simple-d3bde7cd-678e-4525-a34b-c1c3b99f6034","labels":["steward"],"createdAt":"2026-10-19T12:52:22.974Z","updatedAt":"2026-10-19T12:52:22.974Z"} -->
-
 - [13] Check every push without release secrets, and pin one Gradle version
   <!-- hai:{"id":"simple-c84a51fa-a4ca-4761-9a50-41968380882c","labels":["steward"],"createdAt":"2026-10-19T12:52:22.341Z","updatedAt":"2026-10-19T12:52:22.341Z"} -->
 
@@ -24,13 +20,17 @@ Rules for TASKS.md usage are at the bottom of the file.
   the audio route
   <!-- hai:{"id":"simple-0b70b9d3-55db-4ba9-803e-ed014bc03530","labels":["steward"],"createdAt":"2026-10-19T12:52:21.071Z","updatedAt":"2026-10-19T12:52:21.071Z"} -->
 
+## Ordered backlog
+
 - [7] Keep the measurement-grid phase and the click density of each run when
   scoring claps
     - Depends on: [6]
 
-  <!-- hai:{"id":"simple-40227567-20fe-4b56-9a00-6dd9102f2529","labels":["steward"],"createdAt":"2026-10-19T12:52:20.340Z","updatedAt":"2026-10-19T12:52:20.340Z"} -->
+  <!-- hai:{"id":"simple-40227567-20fe-4b56-9a00-6dd9102f2529","labels":["steward"],"createdAt":"2026-10-19T12:52:20.340Z","updatedAt":"2026-11-03T03:53:27.138Z"} -->
 
-## Ordered backlog
+- [15] Put startup alignment and calibration results behind narrower
+  RecordEngine interfaces
+  <!-- hai:{"id":"simple-d3bde7cd-678e-4525-a34b-c1c3b99f6034","labels":["steward"],"createdAt":"2026-10-19T12:52:22.974Z","updatedAt":"2026-11-03T03:53:27.005Z"} -->
 
 ## Scheduled
 
