@@ -26,13 +26,13 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## In Progress
 
-- [~] [7] Keep the measurement-grid phase and the click density of each run when
+## Completed / Accepted
+
+- [ ] [7] Keep the measurement-grid phase and the click density of each run when
   scoring claps
     - Depends on: [6]
 
-      <!-- hai:{"id":"simple-40227567-20fe-4b56-9a00-6dd9102f2529","labels":["steward"],"createdAt":"2026-10-19T12:52:20.340Z","updatedAt":"2026-11-03T03:53:57.438Z"} -->
-
-## Completed / Accepted
+      <!-- hai:{"id":"simple-40227567-20fe-4b56-9a00-6dd9102f2529","labels":["steward"],"createdAt":"2026-10-19T12:52:20.340Z","updatedAt":"2026-11-03T04:08:18.310Z"} -->
 
 - [ ] [15] Put startup alignment and calibration results behind narrower
   RecordEngine interfaces

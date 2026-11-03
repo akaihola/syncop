@@ -178,3 +178,75 @@ limits. All readings below are MiB. These reports contain no command output.
 Logs and machine-readable memory reports: [local check records].
 
 [local check records]: http://tinni/.local/state/kandev-pacer/t3/evidence/syncop-7-logs/?f
+
+## Local delivery and recorded checks
+
+The scoring change was merged into local main. SynCop now keeps the musical
+origin and click density of each new run when it scores claps. Old audio keeps
+the documented legacy calculation. No run boundaries were invented for old
+audio. Antti's acceptance is the only owner step for this task.
+
+Base before the scoring merge: `deb89dcfbd8e8194c504f797962cd869072aabcf`.
+Delivery commit: `871ee7e6fadba3df928c814f570c330b767d1c58`.
+The initial merged revision was that delivery commit.
+
+The first recorded full command passed at the delivery commit. While that
+check ran, the startup-alignment task merged commit
+`2af773ea542ac65456fe11a475bcfaf8fd94a007`. I moved this task's clean, detached
+checkout to that integrated revision and recorded the full command again.
+It passed with 136 JVM tests, zero failures, zero errors and zero skipped
+tests. Lint had zero errors and 21 warnings. The debug APK, unsigned optimized
+release APK and Android test APK built. The scope check compares the literal
+base and scoring delivery hashes; it excludes the other task's work and later
+completion records.
+
+The receipt declares SHA-256 dependencies for the version catalog, Nix shell,
+Gradle build files, settings and properties. The repository has no dependency
+lockfile or editable checkout dependency for this build. Nixpkgs remains
+unpinned as stated in the development guide; this task does not change the
+build environment.
+
+The native T3 thread and active run identities were read from T3 before
+recording. No child threads exist. The branch and worktree are kept. The
+worktree used for the receipt is clean and detached; shared main stays on
+main. No push, phone installation, APK publication or release was run.
+Phone audio behavior remains outside this task's checks.
+
+[Recorded check receipt][receipt].
+
+### Memory reports for recording
+
+- **record-full:** `uv run /home/agent/my-knowledge/agents/steward/scripts/check-evidence.py record /home/agent/.local/state/kandev-pacer/t3/evidence/4fe7c8f59dec5c0bc362d5181dcfc86cb30bd3d11c1e914898c46ed0e26769a3.evidence.json 'syncop [7]' jvm-lint-apks`
+
+  started at once; wait 0.0 s; admission 55257; final 56348; starting swap 414; swap growth 0; elapsed 20.0 s; exit 0.
+
+- **record-integrated:** `uv run /home/agent/my-knowledge/agents/steward/scripts/check-evidence.py record /home/agent/.local/state/kandev-pacer/t3/evidence/4fe7c8f59dec5c0bc362d5181dcfc86cb30bd3d11c1e914898c46ed0e26769a3.evidence.json 'syncop [7]' jvm-lint-apks`
+
+  started at once; wait 0.0 s; admission 54567; final 55671; starting swap 414; swap growth 0; elapsed 90.0 s; exit 0.
+
+- **record-scope:** `uv run /home/agent/my-knowledge/agents/steward/scripts/check-evidence.py record /home/agent/.local/state/kandev-pacer/t3/evidence/4fe7c8f59dec5c0bc362d5181dcfc86cb30bd3d11c1e914898c46ed0e26769a3.evidence.json 'syncop [7]' scope-and-tracker`
+
+  started at once; wait 0.0 s; admission 56638; final 56655; starting swap 414; swap growth 0; elapsed 2.0 s; exit 0.
+
+- **record-final-full:** `uv run /home/agent/my-knowledge/agents/steward/scripts/check-evidence.py record /home/agent/.local/state/kandev-pacer/t3/evidence/4fe7c8f59dec5c0bc362d5181dcfc86cb30bd3d11c1e914898c46ed0e26769a3.evidence.json 'syncop [7]' jvm-lint-apks`
+
+  started at once; wait 0.0 s; admission 56206; final 56068; starting swap 414; swap growth 0; elapsed 22.0 s; exit 0.
+
+- **record-final-scope:** `uv run /home/agent/my-knowledge/agents/steward/scripts/check-evidence.py record /home/agent/.local/state/kandev-pacer/t3/evidence/4fe7c8f59dec5c0bc362d5181dcfc86cb30bd3d11c1e914898c46ed0e26769a3.evidence.json 'syncop [7]' scope-and-tracker`
+
+  started at once; wait 0.0 s; admission 56191; final 56178; starting swap 414; swap growth 0; elapsed 2.0 s; exit 0.
+
+### Final receipt revision
+
+After the other task's completion and the next queue update, both receipt
+checks were recorded again at `4a19512a92f79e72175328ce0afd16930a92165c`.
+The full command passed again with 136 JVM tests, no failures, errors or
+skipped tests. The source code was the same integrated code described above.
+The scope and tracker checks passed. No required check remains failed,
+skipped or stopped. The earlier fixture failures were corrected, and the
+old-scoring failures were expected regression evidence.
+
+Only the task record, receipt and tracker completion are committed after this
+tested revision. The completion remains unchecked for Antti's acceptance.
+
+[receipt]: 7-keep-the-measurement-grid-phase-and-the-click-density-of-each-run-when.evidence.json
