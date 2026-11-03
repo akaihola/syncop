@@ -24,11 +24,11 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## Scheduled
 
-- [15] Put startup alignment and calibration results behind narrower
-  RecordEngine interfaces
-  <!-- hai:{"id":"simple-d3bde7cd-678e-4525-a34b-c1c3b99f6034","labels":["steward"],"createdAt":"2026-10-19T12:52:22.974Z","updatedAt":"2026-11-03T03:54:22.884Z"} -->
-
 ## In Progress
+
+- [~] [15] Put startup alignment and calibration results behind narrower
+  RecordEngine interfaces
+      <!-- hai:{"id":"simple-d3bde7cd-678e-4525-a34b-c1c3b99f6034","labels":["steward"],"createdAt":"2026-10-19T12:52:22.974Z","updatedAt":"2026-11-03T03:54:31.663Z"} -->
 
 - [~] [7] Keep the measurement-grid phase and the click density of each run when
   scoring claps
