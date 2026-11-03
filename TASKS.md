@@ -11,16 +11,16 @@ Rules for TASKS.md usage are at the bottom of the file.
   a lifetime
   <!-- hai:{"id":"simple-5a14bf95-d29e-43ba-bf88-21f3b6dd268a","labels":["steward"],"createdAt":"2026-10-19T12:52:22.024Z","updatedAt":"2026-10-19T12:52:22.024Z"} -->
 
-- [11] Bound session memory, and move restore and export off the main thread
-    - Depends on: [6]
-
-  <!-- hai:{"id":"simple-31a17b04-87eb-4b9a-9f10-bb2f8fca6d57","labels":["steward"],"createdAt":"2026-10-19T12:52:21.705Z","updatedAt":"2026-10-19T12:52:21.705Z"} -->
-
 - [9] Mask click bleed before the detector reports it, and tie calibration to
   the audio route
   <!-- hai:{"id":"simple-0b70b9d3-55db-4ba9-803e-ed014bc03530","labels":["steward"],"createdAt":"2026-10-19T12:52:21.071Z","updatedAt":"2026-10-19T12:52:21.071Z"} -->
 
 ## Ordered backlog
+
+- [11] Bound session memory, and move restore and export off the main thread
+    - Depends on: [6], [7], [15]
+
+  <!-- hai:{"id":"simple-31a17b04-87eb-4b9a-9f10-bb2f8fca6d57","labels":["steward"],"createdAt":"2026-10-19T12:52:21.705Z","updatedAt":"2026-11-03T04:06:53.791Z"} -->
 
 ## Scheduled
 
