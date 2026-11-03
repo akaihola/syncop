@@ -22,17 +22,17 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## Ordered backlog
 
-- [7] Keep the measurement-grid phase and the click density of each run when
-  scoring claps
-    - Depends on: [6]
-
-  <!-- hai:{"id":"simple-40227567-20fe-4b56-9a00-6dd9102f2529","labels":["steward"],"createdAt":"2026-10-19T12:52:20.340Z","updatedAt":"2026-11-03T03:53:27.138Z"} -->
-
 - [15] Put startup alignment and calibration results behind narrower
   RecordEngine interfaces
   <!-- hai:{"id":"simple-d3bde7cd-678e-4525-a34b-c1c3b99f6034","labels":["steward"],"createdAt":"2026-10-19T12:52:22.974Z","updatedAt":"2026-11-03T03:53:27.005Z"} -->
 
 ## Scheduled
+
+- [7] Keep the measurement-grid phase and the click density of each run when
+  scoring claps
+    - Depends on: [6]
+
+  <!-- hai:{"id":"simple-40227567-20fe-4b56-9a00-6dd9102f2529","labels":["steward"],"createdAt":"2026-10-19T12:52:20.340Z","updatedAt":"2026-11-03T03:53:47.463Z"} -->
 
 ## In Progress
 
