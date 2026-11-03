@@ -41,7 +41,7 @@ package `fi.kaihola.syncop`. Tests and build commands are in the
 | [audio/OnsetDetector.kt] | Streaming attack detector |
 | [audio/Calibration.kt] | Finds the click bleed after each click and estimates latency |
 | [audio/RecordingCalibration.kt] | Collects complete, isolated click windows and rejects runs without valid startup alignment |
-| [audio/StartupAlignment.kt] | Waits for advancing output timestamps; selects the input skip or the fallback after 500 ms of captured input |
+| [audio/StartupAlignment.kt] | Owns held input, timestamp checks, replay and the fixed input shift; falls back after 500 ms of captured input |
 | [audio/RecordEngine.kt] | Runs `AudioTrack` (clicks) and `AudioRecord` (microphone) together |
 | [audio/PlaybackEngine.kt] | Streams the session to `AudioTrack`, optionally mixes clicks |
 | [SessionStore.kt] | Save and load the session, write WAV for export |
@@ -112,7 +112,7 @@ All positions are **frames at 48 kHz on the output clock**. One second is
    `AudioTimestamp` with advancing output positions, or for 500 ms of captured
    audio. From the two timestamps it computes
    how many input frames were captured before the first output frame was presented
-   (`alignmentSkipFrames` in [audio/Calibration.kt]). It drops that many frames
+   (in [audio/StartupAlignment.kt]). It drops that many frames
    plus `latencyFrames`. If the value is negative, the input started after
    output frame 0 and that many frames of silence are padded in front instead.
    This shifts the input so that a sound heard exactly on a click lands on the
@@ -207,6 +207,12 @@ be at least 274 ms from both neighbors to avoid ambiguous lag measurements.
 Dense click settings keep the previous estimate. Use 120 BPM and quarter-note
 clicks for calibration. Runs without valid startup timestamps also keep the
 previous estimate, because their lag includes an unknown startup offset.
+`StartupAlignment` gives this result to `RecordingCalibration` once, before
+it replays held input. The result stays fixed until the next run.
+`RecordingCalibration` returns the bleed frame and current estimate together.
+`RecordEngine` uses the frame for attack masking and sends each available
+estimate directly to the ViewModel. The ViewModel does not read the engine's
+calibration state.
 
 - The window is band passed at 4 kHz (Q = 8). The 4 ms segment with the highest
   mean amplitude is the candidate.

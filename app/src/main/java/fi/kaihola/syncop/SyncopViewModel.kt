@@ -86,7 +86,7 @@ class SyncopViewModel internal constructor(
         latencyFrames = { totalLatencyFrames },
         onClick = { f -> synchronized(session) { session.addClick(f) }; viewModelScope.launch { bump() } },
         onOnset = { f -> synchronized(session) { session.addOnset(f, measurementGrid, clickDensity) }; viewModelScope.launch { bump() } },
-        onBleed = { val estimate = recorderCalibration(); viewModelScope.launch { updateCalibration(estimate) } },
+        onCalibration = { estimate -> viewModelScope.launch { updateCalibration(estimate) } },
         onProgress = { f -> viewModelScope.launch { playhead = f; bump() } },
         onState = { status -> viewModelScope.launch { audioState(Transport.RECORDING, status) } },
         inputFactory = inputFactory,
@@ -100,8 +100,6 @@ class SyncopViewModel internal constructor(
         onState = { status -> viewModelScope.launch { audioState(Transport.PLAYING, status) } },
         outputFactory = { outputFactory(false) },
     )
-
-    private fun recorderCalibration(): Float? = recorder.calibrationMs
 
     internal fun updateCalibration(estimateMs: Float?) {
         if (estimateMs == null) return

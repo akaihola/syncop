@@ -63,15 +63,3 @@ class Calibration(private val searchMs: Int = 250, leadMs: Int = 20) {
 
     fun reset() { lags.clear(); bleedDetected = false }
 }
-
-/**
- * Number of input frames captured before output frame 0 was presented, from one
- * [android.media.AudioTimestamp] of each stream on the same monotonic clock. Negative when
- * the input started after output frame 0: the caller must then pad that many frames of
- * silence in front of the input. A warm output stream can start well before the microphone.
- */
-fun alignmentSkipFrames(outNanos: Long, outFrame: Long, inNanos: Long, inFrame: Long): Long {
-    val outStartNanos = outNanos - outFrame * 1_000_000_000L / SAMPLE_RATE
-    val framesUntilOutStart = (outStartNanos - inNanos) * SAMPLE_RATE / 1_000_000_000L
-    return inFrame + framesUntilOutStart
-}
