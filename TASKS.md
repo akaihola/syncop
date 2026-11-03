@@ -26,10 +26,6 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## In Progress
 
-- [~] [15] Put startup alignment and calibration results behind narrower
-  RecordEngine interfaces
-      <!-- hai:{"id":"simple-d3bde7cd-678e-4525-a34b-c1c3b99f6034","labels":["steward"],"createdAt":"2026-10-19T12:52:22.974Z","updatedAt":"2026-11-03T03:54:31.663Z"} -->
-
 - [~] [7] Keep the measurement-grid phase and the click density of each run when
   scoring claps
     - Depends on: [6]
@@ -37,6 +33,10 @@ Rules for TASKS.md usage are at the bottom of the file.
       <!-- hai:{"id":"simple-40227567-20fe-4b56-9a00-6dd9102f2529","labels":["steward"],"createdAt":"2026-10-19T12:52:20.340Z","updatedAt":"2026-11-03T03:53:57.438Z"} -->
 
 ## Completed / Accepted
+
+- [ ] [15] Put startup alignment and calibration results behind narrower
+  RecordEngine interfaces
+      <!-- hai:{"id":"simple-d3bde7cd-678e-4525-a34b-c1c3b99f6034","labels":["steward"],"createdAt":"2026-10-19T12:52:22.974Z","updatedAt":"2026-11-03T04:06:30.311Z"} -->
 
 - [ ] [8] Make recording and playback stop and fail predictably
       <!-- hai:{"id":"simple-91a3c586-d05e-4045-9676-718b34f59c42","labels":["steward"],"createdAt":"2026-10-19T12:52:20.745Z","updatedAt":"2026-11-02T03:39:42.658Z"} -->

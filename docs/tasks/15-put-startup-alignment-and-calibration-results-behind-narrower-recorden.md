@@ -165,3 +165,132 @@ test $(df -B1 --output=avail . | tail -1) -ge 10737418240 && NIXPKGS_ALLOW_UNFRE
 ```
 
 </details>
+
+## Local delivery, November 3
+
+SynCop maintainers now have one owner for startup input alignment and a
+direct callback for calibration estimates. The recording engine no longer
+keeps a held list, held-frame count, alignment flag or signed-shift helper.
+Bleed frames still reach the attack mask separately from the estimates.
+The fallback, recorded sample order, resume origin and timing arithmetic
+stay the same.
+
+The change is merged into local main. Nothing was pushed or installed.
+Antti is the next actor: review this record and the receipt, then settle the
+protected main thread to accept the task. No supporting threads were used.
+No operational action remains. The acceptance checkbox stays unchecked.
+
+Main gained the separate recording-grid history change before this delivery.
+The agent rebased this task on that commit and tested the combined result.
+The scope comparison uses that base, so the grid-history model and storage
+changes are not attributed to this task.
+
+- **Base:** `871ee7e6fadba3df928c814f570c330b767d1c58`.
+- **Delivery and tested merge:** `2af773ea542ac65456fe11a475bcfaf8fd94a007`.
+- **Clean check location:** the [retained task worktree], detached at the tested
+  merge. The feature branch is retained at the same commit.
+- **Full command:** 136 JVM tests passed, with no failures, errors or skipped
+  tests. Lint and debug, unsigned release and debug instrumentation APK builds
+  passed. Lint reported 21 warnings, from dependency-version checks and existing
+  app configuration; no lint error occurred.
+- **Relevant command:** all 53 audio and ViewModel tests passed, with no failures, errors or skipped cases.
+- **Limits:** no real-device audio check ran. Phone checks remain with their
+  existing owners. The built instrumentation APK was not run on a device.
+
+There is no committed lockfile in this repository. The receipt records SHA-256
+values for the [Gradle version catalog], [app build file] and [Nix shell file].
+The old-code regression also records its external harness file by SHA-256.
+The build uses no editable local package checkout. The Nix channel and Gradle
+versions remain subject to the separate build-environment task.
+
+The native delivering identity was verified before recording:
+
+```text
+thread_id: 0b1c63fe-20f6-4280-ba83-37c7d18de5d0
+run_id: run:thread:0b1c63fe-20f6-4280-ba83-37c7d18de5d0:ordinal:1
+```
+
+All four checks are recorded as passing in the [delivery receipt].
+The old-code regression again failed for the intended reason: the old
+callback returned bleed frame 24966. Its harness verified this exact failure.
+The scope check confirmed that this delivery changes no session model or
+storage source, leaves no alignment state in the recording loop and removes
+the ViewModel's indirect calibration read. It also checked the delivery diff
+for whitespace errors. The scope uses literal base and delivery hashes;
+it excludes the later tracker, task-record and receipt commit.
+
+The full command's terminal result at the tested merge was:
+
+```text
+BUILD SUCCESSFUL in 1m 12s
+121 actionable tasks: 24 executed, 97 up-to-date
+```
+
+This confirms the build tasks finished. The JUnit XML reports separately
+show 136 tests, zero failures, zero errors and zero skipped tests.
+This evidence does not measure real speaker-to-microphone timing.
+
+<details>
+<summary>Recorded commands and memory reports</summary>
+
+The following record calls ran from the clean checkout at the tested merge.
+The guard used the same limits as before merge. Memory readings are MiB.
+Full command output and resource reports are retained in the [check logs].
+No command needed the memory fallback or stopped for memory or swap use.
+
+- **full-build:** started at once; wait 0.0 s; admission 56348; final 55142; starting swap 414; swap growth 0 (peak 0); elapsed 74.0 s; exit 0. The check result is pass.
+
+```bash
+uv run /home/agent/my-knowledge/agents/steward/scripts/check-evidence.py record /home/agent/.local/state/kandev-pacer/t3/evidence/77d7376064b76d80cb60999aa556e7947fe56b6b860097a1d7404cf1593675e6.evidence.json 'syncop [15]' full-build
+```
+
+Acceptance command:
+
+```bash
+test $(df -B1 --output=avail . | tail -1) -ge 10737418240 && NIXPKGS_ALLOW_UNFREE=1 nix-shell --run 'gradle --no-daemon --max-workers=2 cleanTestDebugUnitTest testDebugUnitTest lintDebug assembleDebug assembleRelease assembleDebugAndroidTest'
+```
+
+- **relevant-tests:** started at once; wait 0.0 s; admission 54839; final 53752; starting swap 414; swap growth 0 (peak 0); elapsed 18.0 s; exit 0. The check result is pass.
+
+```bash
+uv run /home/agent/my-knowledge/agents/steward/scripts/check-evidence.py record /home/agent/.local/state/kandev-pacer/t3/evidence/77d7376064b76d80cb60999aa556e7947fe56b6b860097a1d7404cf1593675e6.evidence.json 'syncop [15]' relevant-tests
+```
+
+Acceptance command:
+
+```bash
+NIXPKGS_ALLOW_UNFREE=1 nix-shell --run 'gradle --no-daemon --max-workers=2 testDebugUnitTest --tests fi.kaihola.syncop.audio.RecordEngineTest --tests fi.kaihola.syncop.audio.StartupAlignmentTest --tests fi.kaihola.syncop.audio.RecordingCalibrationTest --tests fi.kaihola.syncop.audio.CalibrationTest --tests fi.kaihola.syncop.audio.AudioLifecycleTest --tests fi.kaihola.syncop.SyncopViewModelTest'
+```
+
+- **old-code-regression:** started at once; wait 0.0 s; admission 53869; final 56642; starting swap 414; swap growth 0 (peak 0); elapsed 32.0 s; exit 0. The check result is pass.
+
+```bash
+uv run /home/agent/my-knowledge/agents/steward/scripts/check-evidence.py record /home/agent/.local/state/kandev-pacer/t3/evidence/77d7376064b76d80cb60999aa556e7947fe56b6b860097a1d7404cf1593675e6.evidence.json 'syncop [15]' old-code-regression
+```
+
+Acceptance command:
+
+```bash
+python3 /home/agent/.local/state/kandev-pacer/t3/evidence/syncop-15/baseline.py
+```
+
+- **interface-and-data-scope:** started at once; wait 0.0 s; admission 56691; final 56592; starting swap 414; swap growth 0 (peak 0); elapsed 2.0 s; exit 0. The check result is pass.
+
+```bash
+uv run /home/agent/my-knowledge/agents/steward/scripts/check-evidence.py record /home/agent/.local/state/kandev-pacer/t3/evidence/77d7376064b76d80cb60999aa556e7947fe56b6b860097a1d7404cf1593675e6.evidence.json 'syncop [15]' interface-and-data-scope
+```
+
+Acceptance command:
+
+```bash
+git diff --check 871ee7e6fadba3df928c814f570c330b767d1c58 2af773ea542ac65456fe11a475bcfaf8fd94a007 && git diff --exit-code 871ee7e6fadba3df928c814f570c330b767d1c58 2af773ea542ac65456fe11a475bcfaf8fd94a007 -- app/src/main/java/fi/kaihola/syncop/model app/src/main/java/fi/kaihola/syncop/SessionStore.kt && ! rg -n 'timestampAligned|heldFrames|AlignedInput|initialInputSkip|alignmentSkipFrames|val held' app/src/main/java/fi/kaihola/syncop/audio/RecordEngine.kt && ! rg -n 'recorderCalibration|calibrationMs|onBleed' app/src/main/java/fi/kaihola/syncop/SyncopViewModel.kt
+```
+
+</details>
+
+[delivery receipt]: 15-put-startup-alignment-and-calibration-results-behind-narrower-recorden.evidence.json
+[retained task worktree]: http://tinni/.t3/worktrees/syncop/pacer-15-put-startup-alignment-and-calibration-results-behind-narrower-re-0b1c63fe/?f
+[Gradle version catalog]: ../../gradle/libs.versions.toml
+[app build file]: ../../app/build.gradle.kts
+[Nix shell file]: ../../shell.nix
+[check logs]: http://tinni/.local/state/kandev-pacer/t3/evidence/syncop-15/?f
