@@ -191,7 +191,11 @@ class SyncopViewModel internal constructor(
                 activeMode = null
                 transport = Transport.STOPPED
                 if (status.state == RunState.ERROR) audioMessage = "Audio stopped: ${status.error}"
-                if (mode == Transport.RECORDING) { playhead = session.length; persist() }
+                if (mode == Transport.RECORDING) {
+                    synchronized(session) { session.updateOnsetDeviations(measurementGrid, clickDensity) }
+                    playhead = session.length
+                    persist()
+                }
                 bump()
                 val next = afterStop
                 afterStop = null

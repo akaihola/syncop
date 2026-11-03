@@ -77,3 +77,104 @@ run a release. Phone audio checks in other tasks remain with their owners.
 Complete this task unchecked after merge and record fresh evidence using the
 worker completion procedure. Leave its protected main thread for Antti's
 settlement. Put the short outcome and checks in the handoff and details here.
+
+## Implementation, November 3
+
+SynCop users can change the measurement grid without losing the musical
+positions of new recording runs. Each run now keeps its click density and
+first-click origin. Coarse grids use that origin for the full run. A later
+run cannot supply the beat period of an earlier run.
+
+The recording worker stores each run's start and exclusive end frame,
+density and first captured click. It removes an empty run after a failed
+start. It removes clicks outside captured audio. Stop recalculates the attack
+scores after all captured clicks are known. Playback still uses the emitted
+click list.
+
+Scoring converts click indices to musical positions. It places the two
+adjacent grid lines with the local click intervals and selects the nearer
+line in frames. This keeps phase across tempo changes. It extends the first
+or last interval only within the same run. Fewer than two captured clicks
+give a null score because there is no measured period.
+
+Save and load retain run records. Load checks run ranges, order and the first
+click against the saved click list before it changes the session. Audio with
+no run history keeps the legacy calculation and saved density. A new run does
+not add clicks to the legacy calculation. Saving that mixed session retains
+the separate legacy density. No old run boundaries are inferred.
+
+The architecture guide describes the new scoring and the legacy limits.
+No phone test, installation, publication or release is part of this task.
+
+### Regression evidence
+
+The new parameterized JVM test covers five densities and six grids at 120
+BPM. Each case checks all nine clicks, including the first and last, and
+attacks 120 frames before and after each click. Separate tests check resumed
+density changes, a different gap at the run boundary, tempo changes, missing
+periods, save/load and legacy audio after append and resave. The existing
+audio lifecycle test also checks the saved run boundaries and density after
+each of three short recording runs.
+
+To test the regression, I temporarily replaced only the public grid-scoring
+function with its exact body from start commit `e914f8f`. The new run metadata
+code stayed in place so the tests could compile. With that old scoring path,
+11 of 30 parameterized cases failed, all three run-scoring cases failed, and
+two of 11 storage cases failed. The old function was then removed and the
+fixed function was restored. This is a test of the old scoring algorithm,
+not a claim that unchanged main has those new test APIs.
+
+The first targeted run had 50 tests and one failure in the new legacy JSON
+fixture. The fixture used an array for a Kotlin Pair; the format requires
+`{"first":36000,"second":250.0}`. I corrected the fixture. A second attempted
+run still used the old compiled fixture and failed. These are test setup
+errors, not failures on unchanged main.
+
+### Thread ownership
+
+Delivering and protected main thread:
+[run timing and clap scoring][task-thread].
+Native run: `run:thread:58ff8068-0921-46e9-9154-d0e910b505b0:ordinal:1`.
+No child or supporting threads were created. Antti accepts this task by
+settling the protected main thread after the work and checks are complete.
+The acceptance checkbox must stay unchecked until that acceptance.
+
+[task-thread]: t3-thread://v1/58ff8068-0921-46e9-9154-d0e910b505b0
+
+### Checks before merge
+
+The full required Gradle command passed: 130 JVM tests, no failures or skipped
+tests, lint with zero errors, debug APK, unsigned optimized release APK and
+Android test APK. Lint reported 21 warnings about dependency updates, backup
+configuration and launcher resources. These files are outside this change.
+Gradle also reported deprecated build features. No phone or audio hardware
+result is claimed. The tracker uniqueness check and whitespace check passed.
+
+Disk space before the first build was 26 GiB available. Before the full build
+it was 22 GiB available.
+
+### Memory reports before merge
+
+The guard checked host memory every two seconds. It admitted one command at a
+time, with a 40-minute command timeout and the required memory and swap stop
+limits. All readings below are MiB. These reports contain no command output.
+
+- **targeted:** `NIXPKGS_ALLOW_UNFREE=1 nix-shell --run 'gradle --no-daemon --max-workers=2 testDebugUnitTest --tests fi.kaihola.syncop.model.RunScoringTest --tests fi.kaihola.syncop.model.RecordingRunTest --tests fi.kaihola.syncop.model.SessionTest --tests fi.kaihola.syncop.SessionStoreTest'`
+
+  started at once; wait 0.0 s; admission 56728; final 54667; starting swap 412; swap growth 0; elapsed 132.0 s; exit 1.
+
+- **targeted-fixed:** `NIXPKGS_ALLOW_UNFREE=1 nix-shell --run 'gradle --no-daemon --max-workers=2 testDebugUnitTest --tests fi.kaihola.syncop.model.RunScoringTest --tests fi.kaihola.syncop.model.RecordingRunTest --tests fi.kaihola.syncop.model.SessionTest --tests fi.kaihola.syncop.SessionStoreTest --tests fi.kaihola.syncop.audio.AudioLifecycleTest'`
+
+  started at once; wait 0.0 s; admission 56682; final 56588; starting swap 412; swap growth 0; elapsed 10.0 s; exit 1.
+
+- **old-scoring:** `NIXPKGS_ALLOW_UNFREE=1 nix-shell --run 'gradle --no-daemon --max-workers=2 testDebugUnitTest --tests fi.kaihola.syncop.model.RunScoringTest --tests fi.kaihola.syncop.model.RecordingRunTest --tests fi.kaihola.syncop.SessionStoreTest'`
+
+  started at once; wait 0.0 s; admission 56690; final 56119; starting swap 412; swap growth 0; elapsed 28.0 s; exit 1.
+
+- **full:** `NIXPKGS_ALLOW_UNFREE=1 nix-shell --run 'gradle --no-daemon --max-workers=2 cleanTestDebugUnitTest testDebugUnitTest lintDebug assembleDebug assembleRelease assembleDebugAndroidTest'`
+
+  started at once; wait 0.0 s; admission 56371; final 53641; starting swap 412; swap growth 2; elapsed 98.0 s; exit 0.
+
+Logs and machine-readable memory reports: [local check records].
+
+[local check records]: http://tinni/.local/state/kandev-pacer/t3/evidence/syncop-7-logs/?f

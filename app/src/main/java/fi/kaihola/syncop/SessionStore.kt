@@ -1,6 +1,7 @@
 package fi.kaihola.syncop
 
 import android.content.Context
+import fi.kaihola.syncop.model.RecordingRun
 import fi.kaihola.syncop.model.Onset
 import fi.kaihola.syncop.model.ClickDensity
 import fi.kaihola.syncop.model.MeasurementGrid
@@ -30,6 +31,8 @@ private data class Meta(
     val sampleRate: Int = SAMPLE_RATE,
     val channels: Int = 1,
     val bitsPerSample: Int = 16,
+    val runs: List<RecordingRun> = emptyList(),
+    val legacyDensity: ClickDensity? = null,
 )
 
 @Serializable
@@ -58,7 +61,7 @@ class SessionStore private constructor(private val directory: File, private val 
         val pcm = session.pcmCopy()
         // Output can queue a final click after the last captured input frame.
         val clicks = session.clicks.filter { it < pcm.size.toLong() }
-        val meta = Meta(clicks, session.onsets.map { it.frame to it.deviationMs }, tempo, latencyMs, density, measurementGrid, pcm.size)
+        val meta = Meta(clicks, session.onsets.map { it.frame to it.deviationMs }, tempo, latencyMs, density, measurementGrid, pcm.size, runs = session.runs.toList(), legacyDensity = session.legacyDensity ?: density)
         return write@{
             synchronized(writeLock) {
                 if (!isCurrent(version)) return@write false
@@ -125,6 +128,10 @@ class SessionStore private constructor(private val directory: File, private val 
         require(meta.tempo in 1..300 && meta.latencyMs in -100..300) { "Invalid session settings" }
         require(meta.clicks.all { it in 0 until frames } && meta.clicks.zipWithNext().all { (a, b) -> a < b }) { "Invalid click order or range" }
         require(meta.onsets.all { it.first in 0 until frames && (it.second == null || it.second!!.isFinite()) }) { "Invalid attack marker" }
+        require(meta.runs.all { run ->
+            run.startFrame >= 0 && run.startFrame < run.endFrame && run.endFrame <= frames &&
+                run.firstClickFrame == meta.clicks.firstOrNull { it in run.startFrame until run.endFrame }
+        } && meta.runs.zipWithNext().all { (a, b) -> a.endFrame <= b.startFrame }) { "Invalid recording runs" }
         val bytes = file.readBytes()
         require(bytes.size.toLong() == size) { "PCM changed during load" }
         val pcm = ShortArray(bytes.size / 2)
@@ -146,7 +153,7 @@ class SessionStore private constructor(private val directory: File, private val 
             for (generation in candidates) {
                 val data = try { readGeneration(generation) } catch (error: Exception) { onError(error); continue }
                 val (pcm, meta) = data
-                session.load(pcm, meta.clicks, meta.onsets.map { Onset(it.first, it.second) })
+                session.load(pcm, meta.clicks, meta.onsets.map { Onset(it.first, it.second) }, meta.runs, meta.legacyDensity ?: meta.density)
                 return Quadruple(meta.tempo, meta.latencyMs, meta.density, meta.measurementGrid)
             }
             return null

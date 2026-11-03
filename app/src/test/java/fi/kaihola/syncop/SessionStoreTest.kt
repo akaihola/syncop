@@ -22,6 +22,53 @@ class SessionStoreTest {
         return File(directory.root, manifest.getValue("current").jsonPrimitive.content + extension)
     }
 
+    @Test fun runsAndScoresSurviveSaveLoadAndGridChanges() {
+        val session = Session()
+        session.beginRun(ClickDensity.QUARTER)
+        session.append(ShortArray(100_000), 100_000)
+        listOf(24_000L, 48_000L, 72_000L).forEach(session::addClick)
+        session.endRun()
+        session.addOnset(36_000)
+        session.beginRun(ClickDensity.EIGHTH)
+        session.append(ShortArray(60_000), 60_000)
+        listOf(112_000L, 124_000L, 136_000L).forEach(session::addClick)
+        session.endRun()
+        session.addOnset(118_000)
+        session.updateOnsetDeviations(MeasurementGrid.EIGHTH, ClickDensity.EIGHTH)
+        assertTrue(prepare(store, session)())
+        val restored = Session()
+        store.load(restored)
+        assertEquals(session.runs, restored.runs)
+        assertEquals(session.clicks, restored.clicks)
+        assertEquals(session.onsets, restored.onsets)
+        restored.updateOnsetDeviations(MeasurementGrid.QUARTER, ClickDensity.WHOLE)
+        assertEquals(listOf(-250f, 125f), restored.onsets.map { it.deviationMs })
+    }
+
+    @Test fun legacyScoringKeepsSavedDensityAfterAppendAndResave() {
+        File(directory.root, "session.pcm").writeBytes(ByteArray(200_000))
+        File(directory.root, "session.json").writeText(
+            """{"clicks":[24000,48000,72000],"onsets":[{"first":36000,"second":250.0}],"tempo":120,"latencyMs":0}"""
+        )
+        val session = Session()
+        store.load(session)
+        assertTrue(session.runs.isEmpty())
+        session.beginRun(ClickDensity.EIGHTH)
+        session.append(ShortArray(60_000), 60_000)
+        listOf(112_000L, 124_000L, 136_000L).forEach(session::addClick)
+        session.endRun()
+        session.updateOnsetDeviations(MeasurementGrid.EIGHTH, ClickDensity.EIGHTH)
+        assertEquals(0f, session.onsets.single().deviationMs!!, 0.01f)
+        assertEquals(0f, session.deviationMs(48_000, MeasurementGrid.WHOLE, ClickDensity.EIGHTH)!!, 0.01f)
+        assertTrue(store.prepareSave(session, 120, 0, ClickDensity.EIGHTH, MeasurementGrid.EIGHTH)())
+        val restored = Session()
+        store.load(restored)
+        assertEquals(ClickDensity.QUARTER, restored.legacyDensity)
+        restored.updateOnsetDeviations(MeasurementGrid.EIGHTH, ClickDensity.WHOLE)
+        assertEquals(session.onsets, restored.onsets)
+        assertEquals(session.runs, restored.runs)
+    }
+
     @Test fun pendingSaveCannotRestoreErasedData() {
         val store = store
         val save = prepare(store, session(1, 2, 3))
@@ -122,7 +169,7 @@ class SessionStoreTest {
     }
 
     @Test fun corruptGenerationReportsErrorAndRetainsPreviousPair() {
-        for (damage in listOf("json", "pcm", "clicks", "marker", "format")) {
+        for (damage in listOf("json", "pcm", "clicks", "marker", "format", "runs")) {
             val store = store
             prepare(store, session(1, 2, 3))()
             prepare(store, session(4, 5, 6, 7))()
@@ -135,7 +182,10 @@ class SessionStoreTest {
                     val fields = Json.parseToJsonElement(meta.readText()).jsonObject.toMutableMap()
                     when (damage) {
                         "clicks" -> fields["clicks"] = JsonArray(listOf(JsonPrimitive(2), JsonPrimitive(1)))
-                        "marker" -> fields["onsets"] = Json.parseToJsonElement("[[99,null]]")
+                        "marker" -> fields["onsets"] = Json.parseToJsonElement("""[{"first":99,"second":null}]""")
+                        "runs" -> fields["runs"] = Json.parseToJsonElement(
+                            """[{"startFrame":0,"endFrame":99,"clickDensity":"QUARTER","firstClickFrame":1}]"""
+                        )
                         "format" -> fields["sampleRate"] = JsonPrimitive(44100)
                     }
                     meta.writeText(JsonObject(fields).toString())

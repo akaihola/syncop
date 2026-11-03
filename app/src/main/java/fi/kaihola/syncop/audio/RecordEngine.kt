@@ -39,6 +39,7 @@ class RecordEngine(
             calibration.reset(latency)
             timestampAligned = false
             val density = clickDensity()
+            synchronized(session) { session.beginRun(density) }
             val clicks = RecordingClicks(start) { density.framesAt(tempoBpm()) }
             output = outputFactory()
             if (!run.active) return
@@ -107,7 +108,7 @@ class RecordEngine(
             record?.let { run.close(it::stop, it::release) }
             output?.let { run.close(it::stop, it::release) }
             synchronized(session) {
-                session.clicks.removeAll { it > session.length }
+                session.endRun()
                 session.clicks.sort()
             }
         }

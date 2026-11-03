@@ -14,7 +14,7 @@ This table includes later changes to click density and measurement grids.
 | Minimum Android | API 31 (Android 12) |
 | Package and name | `fi.kaihola.syncop`, "Syncop" |
 | Tempo | 1 to 300 BPM, default 120 |
-| Beat scoring | Select a measurement grid from 1/1 to 1/32. Select click density separately from 1/1 to 1/16. Both default to 1/4. No accents |
+| Beat scoring | Select a measurement grid from 1/1 to 1/32. Select click density separately from 1/1 to 1/16. Both default to 1/4. Each run keeps its density and grid origin. No accents |
 | Marker colour | Green at 0 ms. Red at 50 ms or more from the nearest measurement-grid line. Yellow and orange between |
 | Timeline zoom | Pinch gesture, 1 to 30 seconds visible; default 6 seconds |
 | Playback start | From the fixed playhead; from zero if the playhead is at the end |
@@ -119,12 +119,23 @@ All positions are **frames at 48 kHz on the output clock**. One second is
    click frame. If no timestamp arrives, only `latencyFrames` are dropped, as
    before.
 5. Each attack gets `deviationMs`, its signed distance to the nearest line of
-   the selected measurement grid. The code derives grid spacing from adjacent
-   saved clicks and the selected click density. With the 1/1 grid, or fewer
-   than two clicks, it uses the nearest saved click. Changing the grid while
-   stopped recalculates the scores. The session does not store a grid origin
-   or click density for each run. Scores can therefore be wrong across tempo
-   or density changes and resumed runs. See the [grid history issue].
+   the selected measurement grid. Each run stores its start frame, exclusive
+   end frame, click density and first emitted click frame. That first click is
+   quarter beat zero for all grids, including 1/1 and 1/2. Each later click
+   advances the musical position by `4 / clickDensity.denominator` quarter
+   beats. The code interpolates between clicks in that run to place grid
+   lines. Before the first click and after the last click, it uses the nearest
+   interval in the same run. It never uses a gap between runs as an interval.
+   A run with fewer than two captured clicks has no measured period and gives
+   null scores. Stop and a grid change recalculate the scores.
+6. **Legacy scoring mode:** audio without run records keeps the old calculation.
+   The 1/1 grid uses the nearest saved click. Other grids use a nearby click
+   as their origin and derive spacing from adjacent clicks and the saved
+   session density. This mode retains the old coarse-grid and run-gap limits.
+   Load does not infer run boundaries. Appending a new run leaves the old
+   part in legacy mode and excludes new clicks from its calculation. A save
+   keeps the legacy density separately, so later control changes cannot
+   replace it.
 
 Click density and measurement grid can change only while stopped. Tempo can
 change during recording. The manual offset and auto estimate are read at the
@@ -176,7 +187,7 @@ and bleed masks therefore use the same session frame origin.
   from that window. Filters and the detection floor reduce bleed, but full
   rejection is not guaranteed. See the [click masking issue].
 
-Scoring also has limits for coarse grids and changes between runs. See the
+Legacy scoring has limits for coarse grids and changes between runs. See the
 [time model].
 
 Why the floor is 0.02: a simulation of the click through the filter chain gave a
@@ -248,7 +259,7 @@ previous estimate, because their lag includes an unknown startup offset.
 Each save writes a new `session-<UUID>.pcm` and `session-<UUID>.json` pair in
 `filesDir`. These files are not selected for loading until both are complete.
 The audio is raw little endian PCM16, mono, at 48 kHz. Metadata includes the
-frame count, sample format, clicks, attacks and the recording's control values.
+frame count, sample format, clicks, attacks, run records and the recording's control values.
 Clicks queued by the output buffer beyond the captured audio are excluded from
 the saved copy.
 The writer flushes each file to disk and reads the pair back for validation.
@@ -257,7 +268,7 @@ that pair. The manifest names the current and previous valid generations.
 The writer syncs the directory before it removes older files.
 
 Load checks the byte count, sample format, tempo, offset, click order, click
-range and attack range before it changes `Session`. A damaged current pair
+range, run order, run ranges, first clicks and attack range before it changes `Session`. A damaged current pair
 produces a visible error and load tries the previous pair. Load does not
 remove damaged files or the last valid pair. A damaged manifest produces an
 error; the app does not guess which unselected generation is complete.
