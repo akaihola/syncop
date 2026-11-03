@@ -64,7 +64,7 @@ fun SyncopApp(vm: SyncopViewModel, onRequestPermission: () -> Unit, onExport: ()
                 revision = vm.revision,
                 playhead = vm.playhead,
                 secondsVisible = secondsVisible,
-                interactive = vm.transport == Transport.STOPPED,
+                interactive = !vm.storageBusy && vm.transport == Transport.STOPPED,
                 onScroll = { vm.playhead = it.coerceIn(0, vm.session.length) },
                 onZoom = { secondsVisible = it },
             )
@@ -89,8 +89,8 @@ fun SyncopApp(vm: SyncopViewModel, onRequestPermission: () -> Unit, onExport: ()
         }
         TempoControl(vm.tempo, vm::changeTempo, Modifier.fillMaxWidth().padding(horizontal = 16.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-            ClickDensityControl(vm.clickDensity, vm.transport == Transport.STOPPED, vm::changeClickDensity)
-            GridControl(vm.measurementGrid, vm.transport == Transport.STOPPED, vm::changeMeasurementGrid)
+            ClickDensityControl(vm.clickDensity, !vm.storageBusy && vm.transport == Transport.STOPPED, vm::changeClickDensity)
+            GridControl(vm.measurementGrid, !vm.storageBusy && vm.transport == Transport.STOPPED, vm::changeMeasurementGrid)
         }
         TransportControls(vm, onExport, { showSettings = true }, { confirmErase = true })
     }
@@ -149,18 +149,18 @@ private fun TransportControls(vm: SyncopViewModel, onExport: () -> Unit, onSetti
         }
         TransportButton(
             icon = if (vm.transport == Transport.PLAYING) Icons.Filled.Stop else Icons.Filled.PlayArrow,
-            label = "Play", color = Paper, enabled = vm.session.length > 0,
+            label = "Play", color = Paper, enabled = !vm.storageBusy && vm.session.length > 0,
             onClick = vm::togglePlay,
         )
         TransportButton(
             icon = if (vm.transport == Transport.RECORDING) Icons.Filled.Stop else Icons.Filled.FiberManualRecord,
-            label = "Record", color = RecordRed, enabled = vm.hasPermission, large = true,
+            label = "Record", color = RecordRed, enabled = !vm.storageBusy && vm.hasPermission, large = true,
             onClick = vm::toggleRecord,
         )
-        IconButton(onClick = onExport, Modifier.size(48.dp), enabled = vm.session.length > 0 && vm.transport == Transport.STOPPED) {
+        IconButton(onClick = onExport, Modifier.size(48.dp), enabled = !vm.storageBusy && vm.session.length > 0 && vm.transport == Transport.STOPPED) {
             Icon(Icons.Filled.IosShare, "Export WAV", tint = Fog)
         }
-        IconButton(onClick = onErase, Modifier.size(48.dp), enabled = vm.session.length > 0) {
+        IconButton(onClick = onErase, Modifier.size(48.dp), enabled = !vm.storageBusy && vm.session.length > 0) {
             Icon(Icons.Filled.Delete, "Erase", tint = Fog)
         }
     }
@@ -212,7 +212,7 @@ private fun SettingsDialog(vm: SyncopViewModel, onDismiss: () -> Unit) {
                     onValueChange = { vm.manualLatencyMs = it.roundToInt() },
                     valueRange = -100f..300f,
                 )
-                GridControl(vm.measurementGrid, vm.transport == Transport.STOPPED, vm::changeMeasurementGrid)
+                GridControl(vm.measurementGrid, !vm.storageBusy && vm.transport == Transport.STOPPED, vm::changeMeasurementGrid)
                 val auto = vm.autoLatencyMs
                 Text(
                     if (auto == null) "Auto-calibration: no click bleed detected yet (use the speaker to calibrate)"

@@ -248,6 +248,12 @@ calibration state.
 - The playhead line is fixed at 72 % of the width. Content moves under it.
 - The envelope is one column per pixel: the peak absolute sample in that
   column's frame range, drawn mirrored around a midline.
+- Attack lookup uses binary searches for the visible frame range. Per-column
+  lookup searches only that range. Attacks outside the view add logarithmic
+  bound-search work, not a full scan for each column.
+- No waveform cache is used. Phone measurements at 1, 10 and 30 minutes are
+  required before adding a cache. These measurements have not been made for
+  this change.
 - Click ticks are small triangles in a lane above the waveform with a faint
   vertical guide.
 - Each attack is a filled circle just above the waveform peak near the attack,
@@ -261,14 +267,36 @@ calibration state.
 
 ## Persistence and export
 
-`SessionStore` copies the stopped session before it starts a background save.
+New capture stops at **10 minutes** (28,800,000 frames at 48 kHz). This
+conservative limit keeps captured PCM at 57.6 MB (about 55 MiB). It is a
+memory limit tested on the JVM, not a measured phone performance limit.
+The recording worker accepts only the remaining frames, then stops and
+releases the audio streams through normal cleanup. The screen explains the
+limit. Play and export remain available; Erase permits a new recording.
+Previously saved recordings above this limit load, play and export in full.
+They cannot accept more capture until Erase.
+
+`Session` holds PCM in 8192-frame blocks (16 KiB each). It allocates one
+block at a time. Erase releases all blocks and the spare marker capacity.
+A save retains a stable view by sharing audio blocks; a later append copies
+only a shared tail block on the recording worker. The main thread copies
+block references and marker records, never the full PCM. A save already in
+progress can retain its view until the worker finishes.
+
+`SessionStore` writes PCM and WAV through 8192-frame conversion blocks.
+It does not allocate a full PCM copy or a full byte buffer for a save or
+export. Load reads PCM in the same bounded blocks on an IO worker. The screen
+shows loading and export progress or errors and disables transport and Erase
+until the operation finishes. The share chooser opens on the main thread
+only after WAV export finishes.
 Each save writes a new `session-<UUID>.pcm` and `session-<UUID>.json` pair in
 `filesDir`. These files are not selected for loading until both are complete.
 The audio is raw little endian PCM16, mono, at 48 kHz. Metadata includes the
 frame count, sample format, clicks, attacks, run records and the recording's control values.
 Clicks queued by the output buffer beyond the captured audio are excluded from
 the saved copy.
-The writer flushes each file to disk and reads the pair back for validation.
+The writer flushes each file to disk and reads the pair in bounded blocks
+before publication. It does not allocate another recording to verify it.
 It then atomically renames a prepared `session-manifest.json` file to select
 that pair. The manifest names the current and previous valid generations.
 The writer syncs the directory before it removes older files.
@@ -289,8 +317,7 @@ and metadata. That empty manifest prevents old audio from loading after an
 interrupted deletion. A later save must finish a pending erase first. File
 writes and deletion share a worker lock. The main thread shares only the
 short version check and atomic rename, so Stop and Erase do not wait for
-whole file writes. Copying the stopped recording still takes time in
-proportion to its length.
+whole file writes. Preparing a save copies only references and marker records.
 
 The screen shows saving, saved, erasing and erased messages, or an error.
 Tap the message to dismiss it. Wait for "Recording saved" before copying raw

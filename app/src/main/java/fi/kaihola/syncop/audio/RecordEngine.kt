@@ -32,6 +32,7 @@ class RecordEngine(
         try {
             Thread.currentThread().priority = Thread.MAX_PRIORITY
             val start = session.length
+            if (start >= session.captureLimit) return
             detector.reset(start)
             val latency = latencyFrames()
             calibration.reset(latency)
@@ -54,7 +55,7 @@ class RecordEngine(
             var frame = start
             var offset = outputChunk.size
             var pending = emptyList<RecordingClick>()
-            while (run.active) {
+            while (run.active && session.length < session.captureLimit) {
                 if (offset == outputChunk.size) {
                     pending = clicks.render(outputChunk, frame)
                     offset = 0
@@ -92,14 +93,14 @@ class RecordEngine(
 
     private fun consume(samples: ShortArray, count: Int, frame: Long) {
         synchronized(session) {
-            session.append(samples, count)
-            calibration.feed(samples, count, frame) { bleed, estimate ->
+            val accepted = session.appendCaptured(samples, count)
+            calibration.feed(samples, accepted, frame) { bleed, estimate ->
                 estimate?.let(onCalibration)
                 detector.maskUntil(bleed + ClickSynth.template.size * 3)
             }
-            detector.feed(samples, count, onOnset)
+            detector.feed(samples, accepted, onOnset)
         }
-        onProgress(frame + count)
+        onProgress(session.length)
     }
 }
 

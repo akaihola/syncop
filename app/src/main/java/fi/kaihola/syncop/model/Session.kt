@@ -6,6 +6,8 @@ import kotlin.math.roundToLong
 import kotlinx.serialization.Serializable
 
 const val SAMPLE_RATE = 48_000
+const val MAX_CAPTURE_FRAMES = SAMPLE_RATE * 60L * 10
+internal const val PCM_BLOCK_FRAMES = 8192
 
 /** One detected attack in the recording. */
 data class Onset(val frame: Long, val deviationMs: Float?)
@@ -24,15 +26,17 @@ data class RecordingRun(
  * Frame indices are positions in [pcm]. Clicks are the source of truth for scoring,
  * with run records to retain musical phase and click density.
  */
-class Session {
-    private var pcm = ShortArray(SAMPLE_RATE * 60)
+class Session(val captureLimit: Long = MAX_CAPTURE_FRAMES) {
+    private val pcm = ArrayList<ShortArray>()
+    private var sharedTail = false
+    internal val capacityFrames: Long get() = pcm.size.toLong() * PCM_BLOCK_FRAMES
     var length = 0L
         private set
     val clicks = ArrayList<Long>()
     val onsets = ArrayList<Onset>()
     val runs = ArrayList<RecordingRun>()
     var legacyDensity: ClickDensity? = null
-        private set
+        internal set
     private var recording = false
 
     fun beginRun(density: ClickDensity) {
@@ -53,13 +57,30 @@ class Session {
     val durationSeconds: Double get() = length.toDouble() / SAMPLE_RATE
 
     fun append(samples: ShortArray, count: Int) {
-        ensureCapacity(length + count)
-        System.arraycopy(samples, 0, pcm, length.toInt(), count)
-        length += count
+        require(count in 0..samples.size)
+        var offset = 0
+        while (offset < count) {
+            val block = (length / PCM_BLOCK_FRAMES).toInt()
+            val within = (length % PCM_BLOCK_FRAMES).toInt()
+            if (block == pcm.size) pcm.add(ShortArray(PCM_BLOCK_FRAMES))
+            else if (sharedTail) pcm[block] = pcm[block].copyOf()
+            sharedTail = false
+            val size = minOf(count - offset, PCM_BLOCK_FRAMES - within)
+            System.arraycopy(samples, offset, pcm[block], within, size)
+            offset += size
+            length += size
+        }
         if (recording) runs[runs.lastIndex] = runs.last().copy(endFrame = length)
     }
 
-    fun sample(frame: Long): Short = if (frame in 0 until length) pcm[frame.toInt()] else 0
+    /** Apply the capture limit only to new microphone input, never to restored audio. */
+    fun appendCaptured(samples: ShortArray, count: Int): Int {
+        val accepted = minOf(count.toLong(), (captureLimit - length).coerceAtLeast(0)).toInt()
+        append(samples, accepted)
+        return accepted
+    }
+
+    fun sample(frame: Long): Short = if (frame in 0 until length) pcm[(frame / PCM_BLOCK_FRAMES).toInt()][(frame % PCM_BLOCK_FRAMES).toInt()] else 0
 
     /** Copy [count] frames starting at [from] into [dest], zero-padding beyond the end. */
     fun read(from: Long, dest: ShortArray, count: Int) {
@@ -72,7 +93,7 @@ class Session {
         val start = from.coerceAtLeast(0).toInt()
         val end = to.coerceAtMost(length).toInt()
         for (i in start until end) {
-            val v = abs(pcm[i].toInt())
+            val v = abs(sample(i.toLong()).toInt())
             if (v > max) max = v
         }
         return max / 32768f
@@ -155,15 +176,21 @@ class Session {
     }
 
     fun clear() {
+        pcm.clear()
+        pcm.trimToSize()
+        sharedTail = false
         length = 0
         clicks.clear()
+        clicks.trimToSize()
         onsets.clear()
+        onsets.trimToSize()
         runs.clear()
+        runs.trimToSize()
         legacyDensity = null
         recording = false
     }
 
-    fun pcmCopy(): ShortArray = pcm.copyOf(length.toInt())
+    fun pcmCopy(): ShortArray = ShortArray(length.toInt()).also { read(0, it, it.size) }
 
     fun load(samples: ShortArray, clicks: List<Long>, onsets: List<Onset>, runs: List<RecordingRun> = emptyList(), legacyDensity: ClickDensity? = null) {
         clear()
@@ -174,10 +201,47 @@ class Session {
         this.legacyDensity = legacyDensity
     }
 
-    private fun ensureCapacity(needed: Long) {
-        if (needed <= pcm.size) return
-        var size = pcm.size.toLong()
-        while (size < needed) size = size * 3 / 2
-        pcm = pcm.copyOf(size.toInt())
+    /** Share completed blocks. A later append copies only the shared tail block. */
+    fun snapshot(): Session = synchronized(this) {
+        Session().also { copy ->
+            copy.pcm.addAll(pcm)
+            copy.length = length
+            copy.clicks.addAll(clicks)
+            copy.onsets.addAll(onsets)
+            copy.runs.addAll(runs)
+            copy.legacyDensity = legacyDensity
+            sharedTail = true
+            copy.sharedTail = true
+        }
     }
+
+    fun replaceWith(source: Session) {
+        clear()
+        pcm.addAll(source.pcm)
+        length = source.length
+        clicks.addAll(source.clicks)
+        onsets.addAll(source.onsets)
+        runs.addAll(source.runs)
+        legacyDensity = source.legacyDensity
+        sharedTail = true
+        source.sharedTail = true
+    }
+
+    /** Attacks must be in frame order. Return only the requested half-open range. */
+    fun visibleOnsets(from: Long, to: Long): List<Onset> = onsetRange(onsets, from, to)
+}
+
+internal fun onsetRange(onsets: List<Onset>, from: Long, to: Long): List<Onset> {
+    fun lowerBound(frame: Long): Int {
+        var low = 0
+        var high = onsets.size
+        while (low < high) {
+            val mid = (low + high) ushr 1
+            if (onsets[mid].frame < frame) low = mid + 1 else high = mid
+        }
+        return low
+    }
+    val start = lowerBound(from)
+    val end = lowerBound(to).coerceAtLeast(start)
+    return onsets.subList(start, end).toList()
 }

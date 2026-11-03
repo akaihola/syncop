@@ -43,13 +43,14 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun shareWav() {
-        val file = vm.exportWav()
-        val uri = FileProvider.getUriForFile(this, "fi.kaihola.syncop.files", file)
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "audio/wav"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        vm.exportWav { file ->
+            val uri = FileProvider.getUriForFile(this, "fi.kaihola.syncop.files", file)
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "audio/wav"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(intent, "Export recording"))
         }
-        startActivity(Intent.createChooser(intent, "Export recording"))
     }
 }

@@ -55,25 +55,26 @@ class SessionStore private constructor(private val directory: File, private val 
     private fun nextVersion(): Long = synchronized(stateLock) { ++saveVersion }
     private fun isCurrent(version: Long): Boolean = synchronized(stateLock) { version == saveVersion }
 
-    /** Copy the stopped session. No file write holds the caller's lock. */
+    /** Retain a stable view of the stopped session without copying audio. */
     internal fun prepareSave(session: Session, tempo: Int, latencyMs: Int, density: ClickDensity, measurementGrid: MeasurementGrid): () -> Boolean {
         val version = nextVersion()
-        val pcm = session.pcmCopy()
+        val snapshot = session.snapshot()
         // Output can queue a final click after the last captured input frame.
-        val clicks = session.clicks.filter { it < pcm.size.toLong() }
-        val meta = Meta(clicks, session.onsets.map { it.frame to it.deviationMs }, tempo, latencyMs, density, measurementGrid, pcm.size, runs = session.runs.toList(), legacyDensity = session.legacyDensity ?: density)
+        val clicks = snapshot.clicks.filter { it < snapshot.length }
+        val meta = Meta(clicks, snapshot.onsets.map { it.frame to it.deviationMs }, tempo, latencyMs, density, measurementGrid, snapshot.length.toInt(), runs = snapshot.runs, legacyDensity = snapshot.legacyDensity ?: density)
         return write@{
             synchronized(writeLock) {
                 if (!isCurrent(version)) return@write false
                 if (!applyPendingErase()) return@write false
                 val generation = "session-" + UUID.randomUUID().toString()
-                val bytes = ByteBuffer.allocate(pcm.size * 2).order(ByteOrder.LITTLE_ENDIAN)
-                bytes.asShortBuffer().put(pcm)
-                writeFile(File(directory, "$generation.pcm"), bytes.array())
+                FileOutputStream(File(directory, "$generation.pcm")).use { stream ->
+                    writePcm(snapshot, stream)
+                    stream.fd.sync()
+                }
                 afterWrite("pcm")
                 writeFile(File(directory, "$generation.json"), Json.encodeToString(Meta.serializer(), meta).toByteArray())
                 afterWrite("metadata")
-                readGeneration(generation) // Verify the pair before publication.
+                readGeneration(generation, false) // Verify the pair before publication.
                 val previous = validCurrentGeneration()
                 val published = publish(Manifest(generation, previous), version)
                 if (published) cleanup(setOfNotNull(generation, previous))
@@ -92,7 +93,7 @@ class SessionStore private constructor(private val directory: File, private val 
         if (!manifestFile.exists()) return null
         val manifest = readManifest()
         return listOfNotNull(manifest.current, manifest.previous).firstOrNull {
-            runCatching { readGeneration(it) }.isSuccess
+            runCatching { readGeneration(it, false) }.isSuccess
         }
     }
 
@@ -115,7 +116,10 @@ class SessionStore private constructor(private val directory: File, private val 
         }
     }
 
-    private fun readGeneration(generation: String?): Pair<ShortArray, Meta> {
+    internal var beforeRead: () -> Unit = {}
+
+    private fun readGeneration(generation: String?, readAudio: Boolean = true): Pair<Session, Meta> {
+        beforeRead()
         require(generation == null || Regex("session-[0-9a-f-]{36}").matches(generation)) { "Invalid generation name" }
         val stem = generation ?: "session"
         val meta = Json.decodeFromString(Meta.serializer(), File(directory, "$stem.json").readText())
@@ -132,11 +136,29 @@ class SessionStore private constructor(private val directory: File, private val 
             run.startFrame >= 0 && run.startFrame < run.endFrame && run.endFrame <= frames &&
                 run.firstClickFrame == meta.clicks.firstOrNull { it in run.startFrame until run.endFrame }
         } && meta.runs.zipWithNext().all { (a, b) -> a.endFrame <= b.startFrame }) { "Invalid recording runs" }
-        val bytes = file.readBytes()
-        require(bytes.size.toLong() == size) { "PCM changed during load" }
-        val pcm = ShortArray(bytes.size / 2)
-        ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(pcm)
-        return pcm to meta
+        val session = Session()
+        java.io.DataInputStream(file.inputStream().buffered()).use { input ->
+            val block = ShortArray(8192)
+            val bytes = ByteArray(block.size * 2)
+            var remaining = frames
+            while (remaining > 0) {
+                val count = minOf(block.size.toLong(), remaining).toInt()
+                input.readFully(bytes, 0, count * 2)
+                if (readAudio) {
+                    ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(block, 0, count)
+                    session.append(block, count)
+                }
+                remaining -= count
+            }
+            require(input.read() == -1) { "PCM changed during load" }
+        }
+        if (readAudio) {
+            session.clicks.addAll(meta.clicks)
+            session.onsets.addAll(meta.onsets.map { Onset(it.first, it.second) }.sortedBy { it.frame })
+            session.runs.addAll(meta.runs)
+            session.legacyDensity = meta.legacyDensity ?: meta.density
+        }
+        return session to meta
     }
 
     /** Report damaged data and try the previous complete pair without changing disk. */
@@ -153,7 +175,7 @@ class SessionStore private constructor(private val directory: File, private val 
             for (generation in candidates) {
                 val data = try { readGeneration(generation) } catch (error: Exception) { onError(error); continue }
                 val (pcm, meta) = data
-                session.load(pcm, meta.clicks, meta.onsets.map { Onset(it.first, it.second) }, meta.runs, meta.legacyDensity ?: meta.density)
+                session.replaceWith(pcm)
                 return Quadruple(meta.tempo, meta.latencyMs, meta.density, meta.measurementGrid)
             }
             return null
@@ -194,16 +216,35 @@ class SessionStore private constructor(private val directory: File, private val 
     fun exportWav(session: Session): File {
         val dir = File(cacheDirectory, "export").apply { mkdirs() }
         val file = File(dir, "syncop-recording.wav")
-        val pcm = session.pcmCopy()
-        val dataBytes = pcm.size * 2
-        val buf = ByteBuffer.allocate(44 + dataBytes).order(ByteOrder.LITTLE_ENDIAN)
+        val snapshot = session.snapshot()
+        val dataBytes = Math.multiplyExact(snapshot.length.toInt(), 2)
+        val buf = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
         buf.put("RIFF".toByteArray()).putInt(36 + dataBytes).put("WAVE".toByteArray())
         buf.put("fmt ".toByteArray()).putInt(16).putShort(1).putShort(1)
             .putInt(SAMPLE_RATE).putInt(SAMPLE_RATE * 2).putShort(2).putShort(16)
         buf.put("data".toByteArray()).putInt(dataBytes)
-        buf.asShortBuffer().put(pcm)
-        file.writeBytes(buf.array())
+        FileOutputStream(file).use { stream ->
+            stream.write(buf.array())
+            writePcm(snapshot, stream)
+        }
         return file
+    }
+
+    internal var beforePcmWrite: () -> Unit = {}
+
+    private fun writePcm(session: Session, stream: java.io.OutputStream) {
+        val samples = ShortArray(8192)
+        val bytes = ByteBuffer.allocate(samples.size * 2).order(ByteOrder.LITTLE_ENDIAN)
+        var frame = 0L
+        while (frame < session.length) {
+            beforePcmWrite()
+            val count = minOf(samples.size.toLong(), session.length - frame).toInt()
+            session.read(frame, samples, count)
+            bytes.clear()
+            bytes.asShortBuffer().put(samples, 0, count)
+            stream.write(bytes.array(), 0, count * 2)
+            frame += count
+        }
     }
 }
 

@@ -34,6 +34,11 @@ class SyncopViewModel internal constructor(
 ) : AndroidViewModel(app) {
     constructor(app: Application) : this(app, SessionStore(app))
     val session = Session()
+    var loading by mutableStateOf(true)
+        private set
+    var exporting by mutableStateOf(false)
+        private set
+    val storageBusy: Boolean get() = loading || exporting
     /** The auto latency is a property of the device, so it outlives the session and erase. */
     private val prefs = app.getSharedPreferences("syncop", android.content.Context.MODE_PRIVATE)
 
@@ -108,26 +113,41 @@ class SyncopViewModel internal constructor(
     }
 
     init {
-        val restored = store.load(session) { storageMessage = "Cannot load saved recording: ${it.message}" }
-        restored?.let { (t, l, d, g) ->
-            tempo = t
-            manualOffset = l
-            clickDensity = d
-            measurementGrid = g
+        readPreferences()
+        if (prefs.contains(AUTO_LATENCY_KEY)) autoLatencyMs = prefs.getFloat(AUTO_LATENCY_KEY, 0f)
+        storageMessage = "Loading recording…"
+        viewModelScope.launch {
+            val loaded = Session()
+            var loadError: String? = null
+            val restored = withContext(Dispatchers.IO) {
+                store.load(loaded) { loadError = "Cannot load saved recording: ${it.message}" }
+            }
+            restored?.let { (t, l, d, g) ->
+                tempo = t
+                manualOffset = l
+                clickDensity = d
+                measurementGrid = g
+            }
+            readPreferences()
+            if (restored != null && (measurementGrid != restored.fourth || clickDensity != restored.third)) {
+                withContext(Dispatchers.Default) { loaded.updateOnsetDeviations(measurementGrid, clickDensity) }
+            }
+            synchronized(session) { session.replaceWith(loaded) }
+            storageMessage = loadError?.let { if (restored != null) "$it Previous recording restored." else it }
+            saveSettings()
+            playhead = session.length
+            loading = false
+            bump()
         }
+    }
+
+    private fun readPreferences() {
         // Preferences take priority over settings from a legacy recording.
         tempo = prefs.getInt("tempo", tempo).coerceIn(MIN_TEMPO, MAX_TEMPO)
         manualOffset = prefs.getInt("manual_latency_ms", manualOffset).coerceIn(-100, 300)
         clickDensity = ClickDensity.entries.firstOrNull { it.name == prefs.getString("density", clickDensity.name) } ?: clickDensity
         measurementGrid = MeasurementGrid.entries.firstOrNull { it.name == prefs.getString("grid", measurementGrid.name) } ?: measurementGrid
         playbackClicks = prefs.getBoolean("clicks_on_playback", false)
-        if (restored != null && (measurementGrid != restored.fourth || clickDensity != restored.third)) {
-            session.updateOnsetDeviations(measurementGrid, clickDensity)
-        }
-        if (restored != null && storageMessage != null) storageMessage += " Previous recording restored."
-        saveSettings()
-        if (prefs.contains(AUTO_LATENCY_KEY)) autoLatencyMs = prefs.getFloat(AUTO_LATENCY_KEY, 0f)
-        playhead = session.length
     }
 
     private fun saveSettings() {
@@ -142,10 +162,10 @@ class SyncopViewModel internal constructor(
 
     fun changeTempo(bpm: Int) { tempo = bpm.coerceIn(MIN_TEMPO, MAX_TEMPO); saveSettings() }
     fun changeClickDensity(density: ClickDensity) {
-        if (transport == Transport.STOPPED) { clickDensity = density; saveSettings() }
+        if (!storageBusy && transport == Transport.STOPPED) { clickDensity = density; saveSettings() }
     }
     fun changeMeasurementGrid(grid: MeasurementGrid) {
-        if (transport == Transport.STOPPED) {
+        if (!storageBusy && transport == Transport.STOPPED) {
             measurementGrid = grid
             saveSettings()
             synchronized(session) { session.updateOnsetDeviations(grid, clickDensity) }
@@ -158,6 +178,7 @@ class SyncopViewModel internal constructor(
     fun togglePlay() = toggle(Transport.PLAYING)
 
     private fun toggle(mode: Transport) {
+        if (storageBusy) return
         if (activeMode == mode && transport != Transport.STOPPING) { stop(); return }
         if (activeMode != null) {
             stop()
@@ -167,6 +188,10 @@ class SyncopViewModel internal constructor(
 
     private fun start(mode: Transport) {
         if (mode == Transport.RECORDING && !hasPermission) return
+        if (mode == Transport.RECORDING && session.length >= session.captureLimit) {
+            audioMessage = CAPTURE_LIMIT_MESSAGE
+            return
+        }
         if (mode == Transport.PLAYING && session.length == 0L) return
         audioMessage = null
         activeMode = mode
@@ -192,6 +217,7 @@ class SyncopViewModel internal constructor(
                 if (mode == Transport.RECORDING) {
                     synchronized(session) { session.updateOnsetDeviations(measurementGrid, clickDensity) }
                     playhead = session.length
+                    if (session.length >= session.captureLimit) audioMessage = CAPTURE_LIMIT_MESSAGE
                     persist()
                 }
                 bump()
@@ -209,6 +235,7 @@ class SyncopViewModel internal constructor(
     }
 
     fun erase() {
+        if (storageBusy) return
         stop()
         if (activeMode != null) afterStop = { eraseStopped() } else eraseStopped()
     }
@@ -220,7 +247,20 @@ class SyncopViewModel internal constructor(
         bump()
     }
 
-    fun exportWav(): File = store.exportWav(session)
+    fun exportWav(onReady: (File) -> Unit) {
+        if (storageBusy || transport != Transport.STOPPED || activeMode != null) return
+        val snapshot = session.snapshot()
+        exporting = true
+        storageMessage = "Exporting recording…"
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) { runCatching { store.exportWav(snapshot) } }
+            exporting = false
+            storageMessage = result.fold({ "Recording exported" }, { "Cannot export recording: ${it.message}" })
+            result.onSuccess { file ->
+                runCatching { onReady(file) }.onFailure { storageMessage = "Cannot share recording: ${it.message}" }
+            }
+        }
+    }
 
     internal fun persist() {
         val save = store.prepareSave(session, tempo, manualLatencyMs, clickDensity, measurementGrid)
@@ -243,6 +283,7 @@ class SyncopViewModel internal constructor(
     override fun onCleared() { stop() }
 
     companion object {
+        const val CAPTURE_LIMIT_MESSAGE = "Recording stopped at the 10-minute limit. Erase the recording before you record again. You can play or export it first."
         const val MIN_TEMPO = 1
         const val MAX_TEMPO = 300
         private const val AUTO_LATENCY_KEY = "auto_latency_ms"

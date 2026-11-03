@@ -52,6 +52,7 @@ class AudioTransportTest {
                     override fun release() { fake.release(); liveOutputs.decrementAndGet() }
                 }
             })
+        await { !model.loading }
         model.session.append(ShortArray(9600), 9600)
         model.hasPermission = true
         try {

@@ -59,6 +59,12 @@ class SyncopAppTest {
     }
 
     private fun model(): SyncopViewModel = SyncopViewModel(app).also {
+        val deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5)
+        while (it.loading && System.nanoTime() < deadline) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            Thread.sleep(2)
+        }
+        assertFalse("Restore did not finish", it.loading)
         models.put("model", it)
     }
 

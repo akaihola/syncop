@@ -121,7 +121,7 @@ private fun DrawScope.drawTimeline(session: Session, playhead: Long, secondsVisi
     val path = Path()
     val cols = w.toInt()
     val peaks = FloatArray(cols)
-    val onsets = synchronized(session) { session.onsets.toList() }
+    val onsets = synchronized(session) { session.visibleOnsets(firstFrame - (12 * framesPerPx).toLong(), firstFrame + ((w + 12) * framesPerPx).toLong() + 1) }
     synchronized(session) {
         for (c in 0 until cols) {
             val f0 = firstFrame + (c * framesPerPx).toLong()
@@ -143,9 +143,7 @@ private fun DrawScope.drawTimeline(session: Session, playhead: Long, secondsVisi
         val f0 = firstFrame + (c * framesPerPx).toLong()
         val f1 = f0 + max(1L, framesPerPx.toLong())
         val midpoint = f0 + (f1 - f0) / 2
-        val onset = onsets
-            .asSequence()
-            .filter { it.frame in f0 until f1 }
+        val onset = fi.kaihola.syncop.model.onsetRange(onsets, f0, f1)
             .minByOrNull { abs(it.frame - midpoint) }
         val color = Color(deviationColor(onset?.deviationMs)).copy(alpha = 0.9f)
         drawLine(

@@ -94,4 +94,27 @@ class RecordEngineTest {
         org.junit.Assert.assertTrue("Callback returned a bleed frame: ${values.first()}", values.first() is Float)
         assertEquals(30f, values.first() as Float, 0.25f)
     }
+    @Test
+    fun captureLimitStopsAtExactFrameAndReleasesBothStreams() {
+        val session = Session(captureLimit = 1001)
+        val input = FakeInput()
+        val output = FakeOutput()
+        val ended = java.util.concurrent.CountDownLatch(1)
+        val states = java.util.concurrent.CopyOnWriteArrayList<RunStatus>()
+        val engine = RecordEngine(session, { 120 }, { fi.kaihola.syncop.model.ClickDensity.QUARTER }, { 0 },
+            { session.addClick(it) }, {}, {}, {},
+            { states.add(it); if (it.state == RunState.STOPPED || it.state == RunState.ERROR) ended.countDown() },
+            { input }, { output })
+        engine.start()
+        try {
+            org.junit.Assert.assertTrue("Capture did not stop: $states", ended.await(5, java.util.concurrent.TimeUnit.SECONDS))
+            assertEquals(RunState.STOPPED, states.last().state)
+            assertEquals(1001L, session.length)
+            assertEquals(1001L, session.runs.single().endFrame)
+            assertEquals(1, input.released.get())
+            assertEquals(1, output.released.get())
+            org.junit.Assert.assertTrue(session.clicks.all { it < session.length })
+        } finally { engine.stop() }
+    }
+
 }
