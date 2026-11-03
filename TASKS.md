@@ -21,12 +21,12 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## In Progress
 
-- [~] [11] Bound session memory, and move restore and export off the main thread
+## Completed / Accepted
+
+- [ ] [11] Bound session memory, and move restore and export off the main thread
     - Depends on: [6], [7], [15]
 
-      <!-- hai:{"id":"simple-31a17b04-87eb-4b9a-9f10-bb2f8fca6d57","labels":["steward"],"createdAt":"2026-10-19T12:52:21.705Z","updatedAt":"2026-11-03T04:08:30.236Z"} -->
-
-## Completed / Accepted
+      <!-- hai:{"id":"simple-31a17b04-87eb-4b9a-9f10-bb2f8fca6d57","labels":["steward"],"createdAt":"2026-10-19T12:52:21.705Z","updatedAt":"2026-11-03T04:18:30.322Z"} -->
 
 - [ ] [7] Keep the measurement-grid phase and the click density of each run when
   scoring claps

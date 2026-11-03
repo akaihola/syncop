@@ -2,6 +2,14 @@
 depends-on: [6, 7, 15]
 ---
 
+SynCop users can now load and export recordings with storage work away from
+the screen thread. New capture stops safely at ten minutes and shows an
+explanation. Erase releases spare recording memory. Previously saved audio
+above ten minutes remains available in full. This change is merged on local
+main; no APK was published or installed. Antti's acceptance remains open.
+
+## Original requirements
+
 SynCop users can wait while a long recording loads or exports, and long sessions keep extra memory after Erase. Bound the recording buffers and run storage work away from the screen thread. Preserve recordings, scoring and the existing save-recovery behaviour.
 
 Tracker: [the SynCop tracker](../../TASKS.md).
@@ -167,3 +175,69 @@ prerequisite for any future waveform cache. This task adds no cache and does
 not claim those measurements.
 
 [local logs and resource reports]: http://tinni/.local/state/kandev-pacer/t3/evidence/syncop-11/?f
+
+
+## Completion evidence, 2026-11-03
+
+Antti is the next actor. The implementation and required local checks are
+complete. New capture has a tested memory bound, while existing recordings
+remain available. Antti can review this record and the [completion receipt],
+then settle the protected main thread to accept the result. The task remains
+unchecked in Completed / Accepted until acceptance. There are no related
+threads to settle, operational owner commands or agent-owned gaps.
+
+The shared main checkout was clean before merge. Its base was
+`d33fe43060aebc4810a07d353464f7b7842c2d98`. The sole delivery commit, in oldest
+first order, is `596b3f96e7e167c9d827b723267189b44eb9ec28`. The merge was a
+fast-forward to that same commit. No commit was made between the merge and
+recording the checks. The task branch and worktree are retained. The worktree
+is detached at the merged commit so the recorded checkout stays clean.
+
+The native T3 tools confirmed this delivery identity before recording:
+
+```text
+thread: 6f6ac8fa-a41e-4d83-928b-33876a635d3c
+run: run:thread:6f6ac8fa-a41e-4d83-928b-33876a635d3c:ordinal:1
+```
+
+The following checks were recorded from the clean merged checkout. The
+receipt contains their exact commands, dependency hashes, exit codes and
+timestamps. There is no dependency lockfile in this repository. The receipt
+hashes the Gradle version catalogue and Nix shell definition. The build has
+no editable checkout dependencies outside this repository. The existing Nix
+channel and Gradle-version policy remain unchanged.
+
+- **jvm-lint-apks:** Passed with exit code 0. The command reran all 145 JVM
+  tests with no failures, errors or skipped tests, then checked Android lint
+  and built debug, optimized unsigned release and Android-test APKs. Terminal
+  output: `BUILD SUCCESSFUL in 36s`.
+- **tracker-and-diff:** Passed with exit code 0. The tracker checker found each
+  issue under exactly one heading. The diff check used the literal base and
+  delivery commits above, excluded the tracker, task record and receipt from
+  its scope, and found no whitespace errors.
+
+The recording calls were guarded separately, one at a time. Both used
+**started at once**, waited 0.0 seconds and completed with exit code 0. Memory
+values below are MiB; swap growth is relative to command start.
+
+| Record call | Admission | Final available | Start swap | Swap growth | Seconds |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| jvm-lint-apks | 55483 | 55907 | 414 | 0 | 38.0 |
+| tracker-and-diff | 55599 | 55605 | 414 | 0 | 1.0 |
+
+Each recording call used the following form. Replace only the check ID with
+`jvm-lint-apks` or `tracker-and-diff`; the receipt names the fixed clean checkout.
+The resource guard around each call monitored the host throughout its run.
+
+```bash
+uv run /home/agent/my-knowledge/agents/steward/scripts/check-evidence.py record /home/agent/.local/state/kandev-pacer/t3/evidence/1176a1a42f319ca92f52f73d94de52deb3d605d9eb85976345d54a578d6f67ca.evidence.json 'syncop [11]' jvm-lint-apks
+```
+
+No required check failed, was skipped or stopped. No recording fallback was
+needed. The Android-test APK was built only. Phone performance and real audio
+timing remain unverified; neither is claimed by this delivery. Phone
+measurements remain required before any future waveform cache is added.
+The [local logs and resource reports] include both record calls and their
+memory reports.
+
+[completion receipt]: 11-bound-session-memory-and-move-restore-and-export-off-the-main-thread.evidence.json
