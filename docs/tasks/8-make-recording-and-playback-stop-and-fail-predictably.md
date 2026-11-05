@@ -1,7 +1,9 @@
 Antti can stop or switch audio without waiting for a worker on the screen
 thread. Audio failures now end the run, release its streams and show an
 error. Short writes keep the remaining audio. Stopped recordings keep a sorted
-click list within the captured audio. The phone checks below remain unverified.
+click list within the captured audio. On 2026-11-05, Antti reported that
+everything works as expected after testing on a phone. The task is accepted.
+See [phone test and acceptance](#phone-test-and-acceptance-2026-11-05).
 
 Source: finding F6, step 4 and two lower-priority findings of the
 [architecture review](../2026-09-16-architecture-review-and-remediation-plan.md). Its "Status, 2026-10-19" section rates step 4
@@ -227,15 +229,48 @@ uv run /home/agent/my-knowledge/agents/steward/scripts/check-evidence.py record 
 
 **Tracker and scope receipt:** started at once; wait 0.0 seconds; admission 54822 MiB; final 54760 MiB; starting swap 413 MiB; swap growth 0 MiB; elapsed 1.0 seconds; exit 0.
 
-### Remaining owner action
+### Phone test and acceptance, 2026-11-05
 
-Antti must return the phone smoke results in the protected main thread.
-There is no remaining agent code or check failure. The earlier test compile
-failure was fixed before merge. No final check was skipped or stopped by a
-resource or provider safeguard. JVM checks do not verify physical audio,
-headset routes, real permission changes or Android driver delays. Only Antti
-can settle the protected main thread to accept this work. Acceptance remains
-unchecked in the [task tracker].
+Antti reported in the protected main thread:
+
+> Everything works as expected. The phone I tested on is now connected on USB/ADB.
+
+This is Antti's phone test result and acceptance. The agent did not run or
+repeat the phone tests. Antti gave an overall successful result rather than
+separate results for each smoke-test step. The agent marked the task accepted
+in the canonical tracker. No operational task remains. Only Antti can settle
+the protected main thread. No related threads exist.
+
+The agent tried to read the phone model and Android version on tinni.
+The direct ADB command completed with exit 0 and an empty device list:
+
+```bash
+timeout 15 /nix/store/lrf0mwnywl8iap9rl30g3y7cr2hn5x9z-android-sdk-platform-tools-37.0.1/bin/adb devices -l
+```
+
+```text
+List of devices attached
+
+```
+
+Thus no phone was visible to ADB on tinni at this check. The phone model,
+Android version and installed application version were not read and remain
+unspecified. This does not change Antti's reported test result. The agent did
+not try SSH to atom, install an APK, open recordings or run more phone tests.
+The November 2 receipt remains the historical automated-check record; its
+owner-action handoff is superseded by this acceptance note, not rewritten.
+
+Before using the existing ADB executable, the agent tried
+`NIXPKGS_ALLOW_UNFREE=1 nix-shell --run 'adb devices -l'`. The unpinned shell
+unexpectedly started fetching and building updated SDK tools. The agent
+stopped that command with SIGTERM; it ended with exit 1, "interrupted by the
+user". This was a stopped shell setup attempt, not a failed application test.
+No application rebuild was requested or completed. Memory outcome:
+**stopped while running**. Admission memory, starting swap, swap growth and
+elapsed time were not measured because this was intended as a small metadata
+lookup. At the stop check, MemAvailable was 56323 MiB, swap use was 419 MiB
+and disk free space was 13 GiB. No resource threshold caused the stop.
+The agent then used the installed ADB executable directly, as shown above.
 
 [evidence receipt]: 8-make-recording-and-playback-stop-and-fail-predictably.evidence.json
 [version catalog]: ../../gradle/libs.versions.toml
