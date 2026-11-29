@@ -1,3 +1,9 @@
+
+
+## Retained obligation, 2026-11-29
+
+Antti performs the recorded user checks and connectedDebugAndroidTest with the phone. Response: the original task thread when recorded below; otherwise main implementation thread b5067e78-d6a8-4846-9410-9e603e7c75d1.
+
 # Main screen rhythm controls
 
 ## Problem

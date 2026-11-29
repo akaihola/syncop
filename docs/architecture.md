@@ -379,9 +379,7 @@ These notes are for whoever works on the [TASKS.md] backlog.
   the accuracy colour. An attack below the 0.02 floor or within the 80 ms
   refractory period has no marker.
 
-[grid history issue]: tasks/7-keep-the-measurement-grid-phase-and-the-click-density-of-each-run-when.md
 [raw recording procedure]: device-testing.md#pull-the-raw-recording
-[timeline overshoot issue]: tasks/10-stop-the-timeline-drag-position-from-overshooting-the-ends-of-the-reco.md
 
 [app/src/main/java/fi/kaihola/syncop/]: ../app/src/main/java/fi/kaihola/syncop/
 [model/Session.kt]: ../app/src/main/java/fi/kaihola/syncop/model/Session.kt
@@ -413,5 +411,4 @@ These notes are for whoever works on the [TASKS.md] backlog.
 [persistence and export]: #persistence-and-export
 [device results]: device-testing.md#results-per-device
 [click masking issue]: tasks/9-mask-click-bleed-before-the-detector-reports-it-and-tie-calibration-to.md
-[session storage issue]: tasks/6-make-session-saves-atomic-and-validated-and-save-settings-when-they-ch.md
 [documentation review]: reviews/2026-10-22-docs-review.md

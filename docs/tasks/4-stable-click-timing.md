@@ -1,3 +1,9 @@
+
+
+## Retained obligation, 2026-11-29
+
+Antti performs the six-run timing check during the next phone test. Response: the original task thread when recorded below; otherwise main implementation thread b5067e78-d6a8-4846-9410-9e603e7c75d1.
+
 # Stable click timing
 
 ## Problem
@@ -12,7 +18,7 @@ Erasing the recording between runs did not prevent the variation.
 - Do extensive online research into audio timing accuracy in Android apps.
 
 See the [audio architecture](../architecture.md) for timestamp alignment and
-calibration details. The [Zenfone 8 task](3-zenfone8-auto-calibration.md) records
+calibration details. The Zenfone 8 task (retired task 3) records
 a separate negative alignment fault and calibration persistence requirements.
 
 ## Android timing research, 2026-09-21
@@ -125,3 +131,5 @@ under the repository merge rules. This status records implementation completion;
 it does not confirm physical timing accuracy. The Android lifecycle test and
 the six-run phone check remain blocked by the lack of a connected Android target.
 No APK was installed on a device or published as a signed release.
+
+Retired task sources (3): `git show 76829f96fd1d5500a59afc1e9a18c63d54d79d59:TASKS.md`.

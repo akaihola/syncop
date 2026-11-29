@@ -1,7 +1,7 @@
 # Documentation review, 2026-10-22
 
 Checked local `main` at `b670146d03bf778643e6e1d6ff749efe24ae40a5`,
-after the start move for [this task]. The worktree was rebased on that commit.
+after the start move for this task (retired task 17). The worktree was rebased on that commit.
 The earlier documentation fix, `4b2cf6a`, was already on main. No application
 or build changes followed that fix before this check. The task's statement
 that no documentation check had run was therefore out of date.
@@ -155,7 +155,7 @@ executed. The Android application plugin supplies `testDebugUnitTest`,
 `assembleDebug`, `assembleRelease`, `lintDebug` and `connectedDebugAndroidTest`;
 there is no custom task rename in the build files.
 
-Local checks and memory records are in [this task]. Gradle JVM tests, Android
+Local checks and memory records are in this task (retired task 17). Gradle JVM tests, Android
 lint and APK builds were skipped for memory: sampled available memory was
 about 2.4 to 2.7 GiB, while [Gradle properties] permits a 2 GiB heap before
 compiler and test processes. This is a resource decision, not a passed build.
@@ -164,11 +164,11 @@ No device, emulator, release workflow or external link check was run.
 The document check passed for 136 local links and anchors. The tracker checker
 passed in both checkouts; all 17 numbered issue links resolve, each number
 occurs once, and the six sections are in order. The extra backlink check found
-13 existing task descriptions without a tracker link: [negative alignment],
-[earlier architecture check], [session storage], [grid history], [audio lifecycle],
-[click masking], [timeline overshoot], [session memory], [backup and exports],
-[build verification issue], [earlier documentation fix], [engine interfaces]
-and [JVM UI tests]. They were left unchanged under the task-file scope limit.
+13 existing task descriptions without a tracker link: negative alignment (retired task 3),
+earlier architecture check (retired task 5), session storage (retired task 6), grid history (retired task 7), audio lifecycle (retired task 8),
+[click masking], timeline overshoot (retired task 10), session memory (retired task 11), [backup and exports],
+[build verification issue], earlier documentation fix (retired task 14), engine interfaces (retired task 15)
+and JVM UI tests (retired task 16). They were left unchanged under the task-file scope limit.
 The steward can include these gaps in a later tracker maintenance run.
 
 ## Draft issues
@@ -177,12 +177,11 @@ The steward can include these gaps in a later tracker maintenance run.
   silence/confidence checks, reject overlapping candidate windows, and report
   when no reliable offset exists. Verify silent, short, dense and valid
   quarter-note inputs. This is a proposal for the steward; no issue was filed.
-- **Existing work.** Reuse [session storage], [grid history], [audio lifecycle],
-  [click masking], [session memory], [timeline overshoot], [backup and exports],
-  [build verification issue], [engine interfaces] and [JVM UI tests]. Their
+- **Existing work.** Reuse session storage (retired task 6), grid history (retired task 7), audio lifecycle (retired task 8),
+  [click masking], session memory (retired task 11), timeline overshoot (retired task 10), [backup and exports],
+  [build verification issue], engine interfaces (retired task 15) and JVM UI tests (retired task 16). Their
   code changes are outside this documentation task. Do not create duplicates.
 
-[this task]: ../tasks/17-check-syncop-s-readme-agent-guide-and-docs-against-current-main.md
 [Project README]: ../../README.md
 [Agent guide]: ../../AGENTS.md
 [Architecture guide]: ../architecture.md
@@ -220,16 +219,10 @@ The steward can include these gaps in a later tracker maintenance run.
 [app test sources]: ../../app/src/test/
 [instrumented test sources]: ../../app/src/androidTest/
 [bleed analysis tool]: ../../tools/bleed_offsets.py
-[session storage]: ../tasks/6-make-session-saves-atomic-and-validated-and-save-settings-when-they-ch.md
-[grid history]: ../tasks/7-keep-the-measurement-grid-phase-and-the-click-density-of-each-run-when.md
-[audio lifecycle]: ../tasks/8-make-recording-and-playback-stop-and-fail-predictably.md
 [click masking]: ../tasks/9-mask-click-bleed-before-the-detector-reports-it-and-tie-calibration-to.md
-[session memory]: ../tasks/11-bound-session-memory-and-move-restore-and-export-off-the-main-thread.md
-[timeline overshoot]: ../tasks/10-stop-the-timeline-drag-position-from-overshooting-the-ends-of-the-reco.md
 [backup and exports]: ../tasks/12-keep-device-calibration-out-of-backups-and-give-exports-unique-names-a.md
 [build verification issue]: ../tasks/13-check-every-push-without-release-secrets-and-pin-one-gradle-version.md
-[engine interfaces]: ../tasks/15-put-startup-alignment-and-calibration-results-behind-narrower-recorden.md
-[JVM UI tests]: ../tasks/16-run-the-compose-ui-tests-on-the-jvm-and-remove-the-duplicate-calibrati.md
-[negative alignment]: ../tasks/3-zenfone8-auto-calibration.md
-[earlier architecture check]: ../tasks/5-check-the-2026-09-16-architecture-review-s-remediation-plan-against-th.md
-[earlier documentation fix]: ../tasks/14-correct-the-stale-statements-in-the-readme-architecture-development-an.md
+
+Retired task sources (3, 5, 6, 7, 8, 10, 11, 14, 15, 16): `git show 76829f96fd1d5500a59afc1e9a18c63d54d79d59:TASKS.md`.
+
+Retired task sources (17): `git show 76829f96fd1d5500a59afc1e9a18c63d54d79d59:TASKS.md`.
