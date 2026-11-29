@@ -71,8 +71,9 @@ Rules for TASKS.md usage are at the bottom of the file.
 - [ ] [*] Dragging the BPM tempo indicator doesn't work correctly. The BPM value jumps
   randomly by small amounts when dragging.
 
-- [ ] [3] Correct negative timestamp alignment on the Zenfone 8 and preserve the
+- [x] [3] Correct negative timestamp alignment on the Zenfone 8 and preserve the
   auto-calibration estimate across Erase and restart.
+      <!-- hai:{"updatedAt":"2026-11-29T11:34:04.046Z"} -->
 
 - [ ] [4] Keep leaked click offsets stable across recording runs, including after Erase;
   research Android audio timing accuracy.
