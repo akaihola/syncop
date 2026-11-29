@@ -21,6 +21,9 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## In Progress
 
+- [~] [*] Apply vault 475 completion rules and retire finished records
+      <!-- hai:{"id":"simple-b13fa31b-ca9d-4611-80c5-0dbf54de7a0d","createdAt":"2026-11-29T18:02:13.600Z","updatedAt":"2026-11-29T18:02:13.600Z"} -->
+
 ## Completed / Accepted
 
 - [x] [11] Bound session memory, and move restore and export off the main thread
