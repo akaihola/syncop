@@ -17,10 +17,10 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## Ordered backlog
 
-- [18] Delete the merged local branches Antti approved
-  <!-- hai:{"id":"simple-3fe5fc8c-cd21-40bd-a937-0e89452d98ac","createdAt":"2026-12-04T05:33:19.838Z","updatedAt":"2026-12-04T05:33:19.838Z"} -->
-
 ## Scheduled
+
+- [18] Delete the merged local branches Antti approved
+  <!-- hai:{"id":"simple-3fe5fc8c-cd21-40bd-a937-0e89452d98ac","createdAt":"2026-12-04T05:33:19.838Z","updatedAt":"2026-12-04T05:45:01.089Z"} -->
 
 ## In Progress
 
