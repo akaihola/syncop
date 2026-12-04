@@ -55,6 +55,4 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 Follow the shared tracker rules packaged with the installed `hai-tasks` skill.
 
-Repository class: personal
-
 Before committing tracker edits, run `python3 tools/check_tasks_md.py TASKS.md`; it must pass.
