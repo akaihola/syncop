@@ -17,6 +17,9 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## Ordered backlog
 
+- [18] Delete the merged local branches Antti approved
+  <!-- hai:{"id":"simple-3fe5fc8c-cd21-40bd-a937-0e89452d98ac","createdAt":"2026-12-04T05:33:19.838Z","updatedAt":"2026-12-04T05:33:19.838Z"} -->
+
 ## Scheduled
 
 ## In Progress
@@ -38,7 +41,7 @@ Rules for TASKS.md usage are at the bottom of the file.
 ---
 
 
-<!-- hai:reserved-numbers:1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17 -->
+<!-- hai:reserved-numbers:1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18 -->
 
 
 
@@ -50,6 +53,8 @@ Rules for TASKS.md usage are at the bottom of the file.
 [12]: docs/tasks/12-keep-device-calibration-out-of-backups-and-give-exports-unique-names-a.md
 
 [13]: docs/tasks/13-check-every-push-without-release-secrets-and-pin-one-gradle-version.md
+
+[18]: docs/tasks/18-delete-the-merged-local-branches-antti-approved.md
 
 ## Rules
 
