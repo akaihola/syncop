@@ -21,9 +21,6 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## In Progress
 
-- [~] [18] Delete the merged local branches Antti approved
-      <!-- hai:{"id":"simple-3fe5fc8c-cd21-40bd-a937-0e89452d98ac","createdAt":"2026-12-04T05:33:19.838Z","updatedAt":"2026-12-04T05:46:32.242Z"} -->
-
 - [~] [2] Put click and clap measurement controls on the main screen, with quarter-note
   defaults and tempo in quarter notes per minute.
       <!-- hai:{"updatedAt":"2026-11-29T19:01:52.643Z"} -->
@@ -53,8 +50,6 @@ Rules for TASKS.md usage are at the bottom of the file.
 [12]: docs/tasks/12-keep-device-calibration-out-of-backups-and-give-exports-unique-names-a.md
 
 [13]: docs/tasks/13-check-every-push-without-release-secrets-and-pin-one-gradle-version.md
-
-[18]: docs/tasks/18-delete-the-merged-local-branches-antti-approved.md
 
 ## Rules
 
