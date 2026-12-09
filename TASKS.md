@@ -14,10 +14,10 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## Ordered backlog
 
-- [13] Check every push without release secrets, and pin one Gradle version
-  <!-- hai:{"id":"simple-c84a51fa-a4ca-4761-9a50-41968380882c","labels":["steward"],"createdAt":"2026-10-19T12:52:22.341Z","updatedAt":"2026-12-09T04:38:09.463Z"} -->
-
 ## Scheduled
+
+- [13] Check every push without release secrets, and pin one Gradle version
+  <!-- hai:{"id":"simple-c84a51fa-a4ca-4761-9a50-41968380882c","labels":["steward"],"createdAt":"2026-10-19T12:52:22.341Z","updatedAt":"2026-12-09T04:54:17.281Z"} -->
 
 ## In Progress
 
