@@ -16,10 +16,10 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## Scheduled
 
-- [13] Check every push without release secrets, and pin one Gradle version
-  <!-- hai:{"id":"simple-c84a51fa-a4ca-4761-9a50-41968380882c","labels":["steward"],"createdAt":"2026-10-19T12:52:22.341Z","updatedAt":"2026-12-09T04:54:17.281Z"} -->
-
 ## In Progress
+
+- [~] [13] Check every push without release secrets, and pin one Gradle version
+      <!-- hai:{"id":"simple-c84a51fa-a4ca-4761-9a50-41968380882c","labels":["steward"],"createdAt":"2026-10-19T12:52:22.341Z","updatedAt":"2026-12-09T04:55:09.564Z"} -->
 
 - [~] [2] Put click and clap measurement controls on the main screen, with quarter-note
   defaults and tempo in quarter notes per minute.
