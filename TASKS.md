@@ -4,9 +4,6 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## Unverified proposals
 
-- [13] Check every push without release secrets, and pin one Gradle version
-  <!-- hai:{"id":"simple-c84a51fa-a4ca-4761-9a50-41968380882c","labels":["steward"],"createdAt":"2026-10-19T12:52:22.341Z","updatedAt":"2026-10-19T12:52:22.341Z"} -->
-
 - [12] Keep device calibration out of backups, and give exports unique names and
   a lifetime
   <!-- hai:{"id":"simple-5a14bf95-d29e-43ba-bf88-21f3b6dd268a","labels":["steward"],"createdAt":"2026-10-19T12:52:22.024Z","updatedAt":"2026-10-19T12:52:22.024Z"} -->
@@ -16,6 +13,9 @@ Rules for TASKS.md usage are at the bottom of the file.
   <!-- hai:{"id":"simple-0b70b9d3-55db-4ba9-803e-ed014bc03530","labels":["steward"],"createdAt":"2026-10-19T12:52:21.071Z","updatedAt":"2026-10-19T12:52:21.071Z"} -->
 
 ## Ordered backlog
+
+- [13] Check every push without release secrets, and pin one Gradle version
+  <!-- hai:{"id":"simple-c84a51fa-a4ca-4761-9a50-41968380882c","labels":["steward"],"createdAt":"2026-10-19T12:52:22.341Z","updatedAt":"2026-12-09T04:38:09.463Z"} -->
 
 ## Scheduled
 
