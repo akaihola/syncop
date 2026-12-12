@@ -12,11 +12,11 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## Scheduled
 
-- [12] Keep device calibration out of backups, and give exports unique names and
-  a lifetime
-  <!-- hai:{"id":"simple-5a14bf95-d29e-43ba-bf88-21f3b6dd268a","labels":["steward"],"createdAt":"2026-10-19T12:52:22.024Z","updatedAt":"2026-12-12T21:20:12.618Z"} -->
-
 ## In Progress
+
+- [~] [12] Keep device calibration out of backups, and give exports unique names and
+  a lifetime
+      <!-- hai:{"id":"simple-5a14bf95-d29e-43ba-bf88-21f3b6dd268a","labels":["steward"],"createdAt":"2026-10-19T12:52:22.024Z","updatedAt":"2026-12-12T21:21:00.598Z"} -->
 
 - [~] [13] Check every push without release secrets, and pin one Gradle version
       <!-- hai:{"id":"simple-c84a51fa-a4ca-4761-9a50-41968380882c","labels":["steward"],"createdAt":"2026-10-19T12:52:22.341Z","updatedAt":"2026-12-09T04:55:09.564Z"} -->
