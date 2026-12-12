@@ -10,11 +10,11 @@ Rules for TASKS.md usage are at the bottom of the file.
 
 ## Ordered backlog
 
+## Scheduled
+
 - [12] Keep device calibration out of backups, and give exports unique names and
   a lifetime
-  <!-- hai:{"id":"simple-5a14bf95-d29e-43ba-bf88-21f3b6dd268a","labels":["steward"],"createdAt":"2026-10-19T12:52:22.024Z","updatedAt":"2026-12-12T21:19:39.379Z"} -->
-
-## Scheduled
+  <!-- hai:{"id":"simple-5a14bf95-d29e-43ba-bf88-21f3b6dd268a","labels":["steward"],"createdAt":"2026-10-19T12:52:22.024Z","updatedAt":"2026-12-12T21:20:12.618Z"} -->
 
 ## In Progress
 
