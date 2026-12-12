@@ -1,16 +1,67 @@
 package fi.kaihola.syncop
 
+import androidx.core.content.FileProvider
 import fi.kaihola.syncop.model.*
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
 import org.junit.rules.TemporaryFolder
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 import java.io.DataInputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 class SessionExportTest {
     @get:Rule val temporary = TemporaryFolder()
+
+    @Test fun exportKeepsEarlierWavAndEraseRemovesAllExports() {
+        val store = SessionStore(temporary.root)
+        assertTrue(store.prepareDelete()())
+        val session = Session()
+        val first = store.exportWav(session)
+        val originalBytes = first.readBytes()
+        session.append(shortArrayOf(123), 1)
+        val second = store.exportWav(session)
+
+        assertNotEquals(first, second)
+        assertArrayEquals(originalBytes, first.readBytes())
+        assertEquals(46L, second.length())
+        val legacy = first.parentFile!!.resolve("syncop-recording.wav")
+        legacy.writeBytes(originalBytes)
+        assertTrue(store.prepareDelete()())
+        assertEquals(emptyList<String>(), first.parentFile!!.list()!!.toList())
+    }
+
+    @Test fun loadAndExportPruneOldWavsAndKeepRecentOnes() {
+        val store = SessionStore(temporary.root)
+        val session = Session()
+        val recent = store.exportWav(session)
+        val old = store.exportWav(session)
+        val yesterday = System.currentTimeMillis() - 25 * 60 * 60 * 1000L
+        assertTrue(old.setLastModified(yesterday))
+
+        assertNull(store.load(session))
+        assertFalse(old.exists())
+        assertTrue(recent.exists())
+
+        assertTrue(recent.setLastModified(yesterday))
+        val latest = store.exportWav(session)
+        assertFalse(recent.exists())
+        assertTrue(latest.exists())
+    }
+
+    @Test fun failedWriteRemovesPartialWav() {
+        val store = SessionStore(temporary.root)
+        val session = Session().apply { append(shortArrayOf(123), 1) }
+        val earlier = store.exportWav(session)
+        store.beforePcmWrite = { error("Export disk failure") }
+
+        assertTrue(runCatching { store.exportWav(session) }.isFailure)
+        assertEquals(listOf(earlier.name), earlier.parentFile!!.list()!!.toList())
+    }
 
     @Test fun emptyShortAndCaptureLimitWavsKeepEveryByte() {
         val store = SessionStore(temporary.root)
@@ -83,5 +134,32 @@ class SessionExportTest {
             frame += count
         }
         assertEquals(44 + frames * 2, store.exportWav(restored).length())
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [31])
+class SessionShareUriTest {
+    @Test fun shareUrisPointToDifferentWavsAndStopWorkingAfterErase() {
+        val app = RuntimeEnvironment.getApplication()
+        val store = SessionStore(app)
+        val session = Session()
+        val authority = "fi.kaihola.syncop.files"
+        val first = FileProvider.getUriForFile(app, authority, store.exportWav(session))
+        session.append(shortArrayOf(123), 1)
+        val second = FileProvider.getUriForFile(app, authority, store.exportWav(session))
+        val resolver = app.contentResolver
+
+        assertNotEquals(first, second)
+        assertEquals(44, resolver.openInputStream(first)!!.use { it.readBytes().size })
+        assertEquals(46, resolver.openInputStream(second)!!.use { it.readBytes().size })
+
+        assertTrue(store.prepareDelete()())
+        assertThrows(java.io.FileNotFoundException::class.java) {
+            resolver.openInputStream(first)?.close()
+        }
+        assertThrows(java.io.FileNotFoundException::class.java) {
+            resolver.openInputStream(second)?.close()
+        }
     }
 }

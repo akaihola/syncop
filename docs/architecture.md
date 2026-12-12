@@ -332,12 +332,21 @@ restart without another recording. Existing recording settings supply the
 initial values when no preference exists. Later preference values take
 priority over recording metadata. The playback-click default remains off.
 
-The auto latency estimate is a property
-of the device, not the session: it is kept in the `syncop` shared preferences
-and survives erase and restart, so the shift is applied from the first run
-after the device has been calibrated once. Export writes a 44 byte WAV header plus the
-PCM into `cacheDir/export/` and shares it through `FileProvider` with authority
-`fi.kaihola.syncop.files`.
+The `syncop` shared preferences keep the device's auto latency estimate
+across Erase and restart. The estimate applies from the first run after
+calibration.
+
+Android cloud backup and device transfer exclude shared preferences and
+the private files directory. Calibration and the other controls stay on
+the device because they share one preference file. Private recordings and
+their metadata stay on the device. This also keeps the manual latency
+offset in saved recordings from transferring to a new device.
+Backups from earlier versions can still contain these files.
+
+Each export writes a separate WAV file in `cacheDir/export/` and shares it
+through `FileProvider` with authority `fi.kaihola.syncop.files`. Android
+excludes this cache from backup. Erase deletes cached exports. On startup
+and before each export, the app removes exports that are at least 24 hours old.
 
 ### Recordings saved before the resume fix
 

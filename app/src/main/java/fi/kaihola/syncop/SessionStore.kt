@@ -51,6 +51,7 @@ class SessionStore private constructor(private val directory: File, private val 
     // Tests can stop or fail a write at each durable file boundary.
     internal var afterWrite: (String) -> Unit = {}
     private val manifestFile get() = File(directory, "session-manifest.json")
+    private val exportDirectory get() = File(cacheDirectory, "export")
 
     private fun nextVersion(): Long = synchronized(stateLock) { ++saveVersion }
     private fun isCurrent(version: Long): Boolean = synchronized(stateLock) { version == saveVersion }
@@ -161,9 +162,10 @@ class SessionStore private constructor(private val directory: File, private val 
         return session to meta
     }
 
-    /** Report damaged data and try the previous complete pair without changing disk. */
+    /** Remove expired exports. Report damaged data and try the previous complete pair. */
     fun load(session: Session, onError: (Exception) -> Unit = { throw it }): Quadruple<Int, Int, ClickDensity, MeasurementGrid>? {
         synchronized(writeLock) {
+            pruneExports()
             val candidates = if (manifestFile.exists()) {
                 val manifest = try { readManifest() } catch (error: Exception) { onError(error); return null }
                 if (manifest.current == null) return null // A published erase blocks legacy recovery.
@@ -195,6 +197,13 @@ class SessionStore private constructor(private val directory: File, private val 
         if (version <= erasedVersion) return true
         if (!publish(Manifest(), version, erase = true)) return false
         cleanup(emptySet())
+        val exports = exportDirectory
+        if (exports.exists()) {
+            val files = checkNotNull(exports.listFiles()) { "Cannot list cached exports" }
+            for (file in files) {
+                check(file.delete() || !file.exists()) { "Cannot delete ${file.name}" }
+            }
+        }
         erasedVersion = version
         return true
     }
@@ -212,10 +221,16 @@ class SessionStore private constructor(private val directory: File, private val 
         }
     }
 
-    /** Write a 16-bit mono WAV into the export cache dir and return the file. */
-    fun exportWav(session: Session): File {
-        val dir = File(cacheDirectory, "export").apply { mkdirs() }
-        val file = File(dir, "syncop-recording.wav")
+    private fun pruneExports() {
+        val cutoff = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
+        for (file in exportDirectory.listFiles().orEmpty()) {
+            if (file.lastModified() <= cutoff) file.delete()
+        }
+    }
+
+    /** Write a new 16-bit mono WAV in the export cache. */
+    fun exportWav(session: Session): File = synchronized(writeLock) {
+        pruneExports()
         val snapshot = session.snapshot()
         val dataBytes = Math.multiplyExact(snapshot.length.toInt(), 2)
         val buf = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
@@ -223,11 +238,19 @@ class SessionStore private constructor(private val directory: File, private val 
         buf.put("fmt ".toByteArray()).putInt(16).putShort(1).putShort(1)
             .putInt(SAMPLE_RATE).putInt(SAMPLE_RATE * 2).putShort(2).putShort(16)
         buf.put("data".toByteArray()).putInt(dataBytes)
-        FileOutputStream(file).use { stream ->
-            stream.write(buf.array())
-            writePcm(snapshot, stream)
+        val dir = exportDirectory.apply { mkdirs() }
+        val file = File.createTempFile("syncop-recording-", ".wav", dir)
+        var complete = false
+        try {
+            FileOutputStream(file).use { stream ->
+                stream.write(buf.array())
+                writePcm(snapshot, stream)
+            }
+            complete = true
+            file
+        } finally {
+            if (!complete) file.delete()
         }
-        return file
     }
 
     internal var beforePcmWrite: () -> Unit = {}
