@@ -220,7 +220,7 @@ The steward can include these gaps in a later tracker maintenance run.
 [instrumented test sources]: ../../app/src/androidTest/
 [bleed analysis tool]: ../../tools/bleed_offsets.py
 [click masking]: ../tasks/9-mask-click-bleed-before-the-detector-reports-it-and-tie-calibration-to.md
-[backup and exports]: ../tasks/12-keep-device-calibration-out-of-backups-and-give-exports-unique-names-a.md
+[backup and exports]: ../architecture.md#persistence-and-export
 [build verification issue]: ../tasks/13-check-every-push-without-release-secrets-and-pin-one-gradle-version.md
 
 Retired task sources (3, 5, 6, 7, 8, 10, 11, 14, 15, 16): `git show 76829f96fd1d5500a59afc1e9a18c63d54d79d59:TASKS.md`.
