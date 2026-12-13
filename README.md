@@ -1,5 +1,7 @@
 # Syncop
 
+> This is a prototype developed using AI coding agents and not intended for production use.
+
 Android metronome timing trainer for Android 12 or later. Syncop plays clicks
 while recording your playing. It shows detected attacks on a scrolling
 timeline. Marker colour shows the timing error against a selected grid:
